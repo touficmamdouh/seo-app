@@ -1,0 +1,202 @@
+<!-- ... existing code ... -->
+        // --- حالة التطبيق (State) ---
+        let appData = {
+            id: Date.now().toString(), // معرف فريد للمشروع للسحابة
+            projectName: "مشروع جديد",
+            businessAnalysis: {
+                products: "",
+                audience: "",
+                painpoints: "",
+                advice_important: "",
+                advice_medium: "",
+                advice_optional: ""
+            },
+            keywords: []
+        };
+
+        // دوال مساعدة لربط المتغيرات مع وحدة السحابة (Cloud Module)
+<!-- ... existing code ... -->
+                    <div class="mb-6 p-4 bg-purple-50 border border-purple-100 rounded-lg flex flex-col md:flex-row gap-3 items-center justify-between">
+                        <div class="flex-1 w-full">
+                            <label class="block text-xs font-bold text-purple-700 mb-1"><i class="fa-solid fa-robot"></i> مساعد الـ SEO (تحليل آلي)</label>
+                            <input type="text" id="ai-biz-idea" placeholder="اكتب فكرة مشروعك باختصار (مثال: متجر لبيع القهوة المختصة)..." class="w-full border border-purple-200 rounded-lg p-2 text-sm focus:ring-2 focus:ring-purple-500 outline-none">
+                        </div>
+                        <div class="flex-1 w-full">
+                            <label class="block text-xs font-bold text-purple-700 mb-1"><i class="fa-solid fa-link"></i> رابط الموقع (اختياري للتحليل)</label>
+                            <input type="url" id="ai-biz-url" placeholder="https://example.com" dir="ltr" class="w-full border border-purple-200 rounded-lg p-2 text-sm focus:ring-2 focus:ring-purple-500 outline-none">
+                        </div>
+                        <button onclick="generateBusinessAI()" id="btn-ai-biz" class="mt-5 whitespace-nowrap px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition font-medium text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> تحليل بالـ AI
+                        </button>
+                    </div>
+
+                    <p class="text-gray-500 mb-6 text-sm">قبل البدء في جمع الكلمات، حدد بدقة طبيعة عملك والجمهور المستهدف لضمان اختيار كلمات ذات "Business Value" عالية.</p>
+                    
+                    <div class="space-y-5">
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-1">المنتجات/الخدمات الأساسية</label>
+                            <textarea id="biz-products" rows="2" class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="مثال: استشارات SEO، تصميم مواقع، الخ..."></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-1">من هو العميل المستهدف؟</label>
+                            <textarea id="biz-audience" rows="2" class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="مثال: أصحاب الشركات الصغيرة، المتاجر الإلكترونية..."></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-1">ما هي أكبر مشاكلهم/أسئلتهم؟</label>
+                            <textarea id="biz-painpoints" rows="3" class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="مثال: الموقع لا يظهر في جوجل، تكلفة الإعلانات مرتفعة..."></textarea>
+                        </div>
+
+                        <!-- قسم النصائح والاستراتيجيات المستنتجة -->
+                        <div class="mt-8 border-t border-gray-200 pt-6">
+                            <h4 class="font-bold text-gray-800 mb-4 flex items-center gap-2"><i class="fa-solid fa-lightbulb text-yellow-500"></i> نصائح واستراتيجيات (مستنتجة من التحليل)</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div class="bg-red-50 border border-red-100 rounded-lg p-3">
+                                    <label class="block text-xs font-bold text-red-700 mb-1"><i class="fa-solid fa-triangle-exclamation"></i> نصائح هامة جداً</label>
+                                    <textarea id="biz-advice-important" rows="4" class="w-full bg-transparent border-none text-sm text-gray-700 focus:ring-0 p-0 resize-none outline-none" placeholder="توجيهات استراتيجية لا غنى عنها..."></textarea>
+                                </div>
+                                <div class="bg-orange-50 border border-orange-100 rounded-lg p-3">
+                                    <label class="block text-xs font-bold text-orange-700 mb-1"><i class="fa-solid fa-circle-exclamation"></i> نصائح متوسطة</label>
+                                    <textarea id="biz-advice-medium" rows="4" class="w-full bg-transparent border-none text-sm text-gray-700 focus:ring-0 p-0 resize-none outline-none" placeholder="توجيهات لزيادة فعالية الـ SEO..."></textarea>
+                                </div>
+                                <div class="bg-blue-50 border border-blue-100 rounded-lg p-3">
+                                    <label class="block text-xs font-bold text-blue-700 mb-1"><i class="fa-solid fa-info-circle"></i> نصائح اختيارية</label>
+                                    <textarea id="biz-advice-optional" rows="4" class="w-full bg-transparent border-none text-sm text-gray-700 focus:ring-0 p-0 resize-none outline-none" placeholder="أفكار إضافية للتميز على المنافسين..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end mt-4">
+                            <button onclick="saveBusinessData()" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition font-medium">حفظ التحليل</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Keyword Mapping Tab -->
+<!-- ... existing code ... -->
+        async function generateBusinessAI() {
+            const ideaInput = document.getElementById('ai-biz-idea');
+            const urlInput = document.getElementById('ai-biz-url');
+            const idea = ideaInput.value.trim();
+            const url = urlInput.value.trim();
+            
+            if (!idea && !url) {
+                showToast('يرجى إدخال فكرة المشروع أو رابط الموقع على الأقل لبدء التحليل', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btn-ai-biz');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري التحليل...';
+            btn.disabled = true;
+
+            const systemPrompt = "أنت خبير SEO وتسويق استراتيجي. مهمتك تحليل فكرة مشروع تجاري (وموقعه الإلكتروني إن وجد) لاستخراج عناصره الأساسية لبناء استراتيجية محتوى قوية. كما يجب عليك تقديم نصائح مقسمة إلى: مهمة (حرجة لا غنى عنها للـ SEO الخاص به)، متوسطة الأهمية، واختيارية للتميز والمنافسة. أكتب باللغة العربية بأسلوب احترافي وعملي.";
+            
+            let userPrompt = `قم بتحليل المشروع التالي:\n`;
+            if (idea) userPrompt += `- فكرة المشروع أو طبيعة العمل: "${idea}"\n`;
+            if (url) userPrompt += `- رابط الموقع (تخيل وتوقع محتواه من الدومين وطبيعة البزنس): ${url}\n`;
+            
+            userPrompt += `استخرج المنتجات/الخدمات الأساسية، الجمهور المستهدف بدقة، وأبرز المشاكل أو الأسئلة (Pain points) التي يواجهها هذا الجمهور. ثم قدم 3 نصائح SEO لكل مستوى (مهمة، متوسطة، اختيارية).`;
+            
+            const schema = {
+                type: "OBJECT",
+                properties: {
+                    products: { type: "STRING" },
+                    audience: { type: "STRING" },
+                    painpoints: { type: "STRING" },
+                    advice_important: { type: "STRING", description: "نصائح SEO حرجة ومهمة جداً للمشروع" },
+                    advice_medium: { type: "STRING", description: "نصائح SEO متوسطة الأهمية" },
+                    advice_optional: { type: "STRING", description: "أفكار أو نصائح اختيارية للتميز" }
+                }
+            };
+
+            try {
+                const data = await callGeminiAPI(userPrompt, systemPrompt, schema);
+                document.getElementById('biz-products').value = data.products || '';
+                document.getElementById('biz-audience').value = data.audience || '';
+                document.getElementById('biz-painpoints').value = data.painpoints || '';
+                document.getElementById('biz-advice-important').value = data.advice_important || '';
+                document.getElementById('biz-advice-medium').value = data.advice_medium || '';
+                document.getElementById('biz-advice-optional').value = data.advice_optional || '';
+                
+                saveBusinessData(); // حفظ في الـ State
+                showToast('تم التحليل المبدئي بنجاح! يمكنك التعديل عليه.');
+            } catch (error) {
+                console.error(error);
+                showToast('حدث خطأ أثناء الاتصال بالذكاء الاصطناعي', 'error');
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        async function generateKeywordsAI() {
+<!-- ... existing code ... -->
+        // --- وظائف تحليل البزنس ---
+        function saveBusinessData() {
+            appData.businessAnalysis.products = document.getElementById('biz-products').value;
+            appData.businessAnalysis.audience = document.getElementById('biz-audience').value;
+            appData.businessAnalysis.painpoints = document.getElementById('biz-painpoints').value;
+            appData.businessAnalysis.advice_important = document.getElementById('biz-advice-important').value;
+            appData.businessAnalysis.advice_medium = document.getElementById('biz-advice-medium').value;
+            appData.businessAnalysis.advice_optional = document.getElementById('biz-advice-optional').value;
+            showToast('تم حفظ التحليل الاستراتيجي بنجاح');
+        }
+
+        function populateBusinessData() {
+            document.getElementById('biz-products').value = appData.businessAnalysis.products || '';
+            document.getElementById('biz-audience').value = appData.businessAnalysis.audience || '';
+            document.getElementById('biz-painpoints').value = appData.businessAnalysis.painpoints || '';
+            
+            // تهيئة الحقول الجديدة لضمان التوافق مع المشاريع القديمة المحفوظة
+            document.getElementById('biz-advice-important').value = appData.businessAnalysis.advice_important || '';
+            document.getElementById('biz-advice-medium').value = appData.businessAnalysis.advice_medium || '';
+            document.getElementById('biz-advice-optional').value = appData.businessAnalysis.advice_optional || '';
+            
+            document.getElementById('project-name-display').innerText = appData.projectName;
+        }
+
+        function editProjectName() {
+<!-- ... existing code ... -->
+        function exportData() {
+            // حفظ التحليل الحالي قبل التصدير
+            saveBusinessData();
+
+            const dataStr = JSON.stringify(appData, null, 2);
+<!-- ... existing code ... -->
+        // دالة الحفظ السحابي
+        window.saveToCloud = async function() {
+            if (!currentUser || !db) {
+                window.showToast('قاعدة البيانات غير متاحة الآن', 'error');
+                return;
+            }
+            
+            // حفظ التحليل من المدخلات قبل الرفع السحابي لضمان آخر التعديلات
+            const currentData = window.getAppData();
+            currentData.businessAnalysis.products = document.getElementById('biz-products').value;
+            currentData.businessAnalysis.audience = document.getElementById('biz-audience').value;
+            currentData.businessAnalysis.painpoints = document.getElementById('biz-painpoints').value;
+            currentData.businessAnalysis.advice_important = document.getElementById('biz-advice-important').value;
+            currentData.businessAnalysis.advice_medium = document.getElementById('biz-advice-medium').value;
+            currentData.businessAnalysis.advice_optional = document.getElementById('biz-advice-optional').value;
+            
+            if (!currentData.id) currentData.id = Date.now().toString();
+<!-- ... existing code ... -->
+        // دالة إنشاء مشروع جديد فارغ
+        window.createNewProject = function(showNotification = true) {
+            window.setAppData({
+                id: Date.now().toString(),
+                projectName: "مشروع جديد",
+                businessAnalysis: { 
+                    products: "", 
+                    audience: "", 
+                    painpoints: "",
+                    advice_important: "",
+                    advice_medium: "",
+                    advice_optional: ""
+                },
+                keywords: []
+            });
+            window.populateBusinessData();
+            window.renderKeywordsTable();
+<!-- ... existing code ... -->

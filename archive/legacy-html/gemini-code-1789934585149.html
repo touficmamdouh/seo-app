@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>أداة استراتيجية محتوى SEO</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f3f4f6; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .glass-panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <!-- Navbar -->
+    <nav class="bg-gray-900 text-white p-4 shadow-lg flex justify-between items-center flex-wrap gap-4">
+        <div class="flex items-center gap-3">
+            <i class="fas fa-chart-line text-2xl text-blue-400"></i>
+            <h1 class="text-xl font-bold">SEO Content Strategy Dashboard</h1>
+        </div>
+        <div class="flex gap-2">
+            <button onclick="saveLocal()" class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded text-sm transition"><i class="fas fa-save ml-2"></i>حفظ محلي</button>
+            <button onclick="alert('قم بربط Firebase لتفعيل الحفظ السحابي')" class="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded text-sm transition"><i class="fas fa-cloud-upload-alt ml-2"></i>حفظ سحابي</button>
+        </div>
+    </nav>
+
+    <!-- Tabs -->
+    <div class="container mx-auto mt-6 px-4">
+        <div class="flex border-b border-gray-300 gap-4 overflow-x-auto mb-6">
+            <button class="tab-btn active pb-2 px-4 border-b-2 border-blue-600 font-bold text-blue-600" onclick="switchTab(event, 'analysis')">1. تحليل البزنس</button>
+            <button class="tab-btn pb-2 px-4 border-b-2 border-transparent text-gray-500 hover:text-gray-700" onclick="switchTab(event, 'mapping')">2. خريطة الكلمات (Mapping)</button>
+        </div>
+
+        <!-- Tab 1: Business Analysis -->
+        <div id="analysis" class="tab-content active">
+            <div class="glass-panel rounded-xl shadow-sm p-6 border border-gray-200">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div>
+                        <label class="block text-sm font-bold mb-2">فكرة المشروع / النشاط:</label>
+                        <input type="text" id="businessIdea" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="مثال: متجر لبيع القهوة المختصة">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold mb-2">رابط الموقع (اختياري لتحليل أدق):</label>
+                        <input type="url" id="businessUrl" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="https://example.com">
+                    </div>
+                </div>
+                
+                <button onclick="analyzeWithAI()" class="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-bold py-3 px-4 rounded-lg shadow-md transition mb-8 flex justify-center items-center gap-2">
+                    <i class="fas fa-robot"></i> تحليل المشروع بالذكاء الاصطناعي
+                </button>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-gray-50 p-4 rounded-lg border">
+                        <label class="block font-bold mb-2 text-gray-700"><i class="fas fa-box-open ml-2 text-blue-500"></i>المنتجات/الخدمات:</label>
+                        <textarea id="products" class="w-full h-32 p-2 border rounded resize-none focus:ring-1 focus:ring-blue-500" placeholder="..."></textarea>
+                    </div>
+                    <div class="bg-gray-50 p-4 rounded-lg border">
+                        <label class="block font-bold mb-2 text-gray-700"><i class="fas fa-users ml-2 text-green-500"></i>الجمهور المستهدف:</label>
+                        <textarea id="audience" class="w-full h-32 p-2 border rounded resize-none focus:ring-1 focus:ring-green-500" placeholder="..."></textarea>
+                    </div>
+                    <div class="bg-gray-50 p-4 rounded-lg border">
+                        <label class="block font-bold mb-2 text-gray-700"><i class="fas fa-exclamation-triangle ml-2 text-red-500"></i>نقاط الألم (المشاكل):</label>
+                        <textarea id="painpoints" class="w-full h-32 p-2 border rounded resize-none focus:ring-1 focus:ring-red-500" placeholder="..."></textarea>
+                    </div>
+                </div>
+
+                <h3 class="font-bold text-lg mb-4 border-b pb-2">استراتيجيات ونصائح AI</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-red-50 p-4 rounded-lg border border-red-200">
+                        <h4 class="font-bold text-red-700 mb-2">نصائح حتمية (High Priority)</h4>
+                        <textarea id="adviceImportant" class="w-full h-24 p-2 border-none bg-transparent resize-none focus:outline-none" placeholder="نصائح هامة ستظهر هنا..."></textarea>
+                    </div>
+                    <div class="bg-orange-50 p-4 rounded-lg border border-orange-200">
+                        <h4 class="font-bold text-orange-700 mb-2">نصائح متوسطة (Medium)</h4>
+                        <textarea id="adviceMedium" class="w-full h-24 p-2 border-none bg-transparent resize-none focus:outline-none" placeholder="نصائح متوسطة ستظهر هنا..."></textarea>
+                    </div>
+                    <div class="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                        <h4 class="font-bold text-blue-700 mb-2">أفكار إضافية (Optional)</h4>
+                        <textarea id="adviceOptional" class="w-full h-24 p-2 border-none bg-transparent resize-none focus:outline-none" placeholder="أفكار اختيارية ستظهر هنا..."></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 2: Keyword Mapping -->
+        <div id="mapping" class="tab-content">
+            <div class="glass-panel rounded-xl shadow-sm p-6 border border-gray-200 overflow-hidden">
+                <div class="flex flex-col md:flex-row justify-between items-center gap-4 mb-6">
+                    <div class="flex-1 w-full flex gap-2">
+                        <input type="text" id="aiKeywordTopic" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-purple-500 outline-none" placeholder="أدخل موضوعاً لاستخراج كلمات ونيات البحث (مثال: تنظيف سيارات)">
+                        <button onclick="generateKeywordsAI()" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-lg font-bold transition whitespace-nowrap">
+                            <i class="fas fa-magic ml-2"></i>توليد بالـ AI
+                        </button>
+                    </div>
+                    <button onclick="addKeywordRow()" class="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-bold transition whitespace-nowrap">
+                        <i class="fas fa-plus ml-2"></i>إضافة يدوية
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto rounded-lg border">
+                    <table class="w-full text-sm text-right">
+                        <thead class="bg-gray-100 text-gray-700 border-b">
+                            <tr>
+                                <th class="p-3">Topic / Cluster</th>
+                                <th class="p-3">Target Keyword</th>
+                                <th class="p-3">Search Intent</th>
+                                <th class="p-3">Content Type</th>
+                                <th class="p-3">Target URL</th>
+                                <th class="p-3 text-center">إجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody id="keywordTableBody">
+                            <!-- Rows will be added here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data Structure
+        let appData = {
+            businessIdea: "", businessUrl: "",
+            products: "", audience: "", painpoints: "",
+            adviceImportant: "", adviceMedium: "", adviceOptional: "",
+            keywords: []
+        };
+
+        // Initialize UI UX (Mobile First approach applied via Tailwind)
+        window.onload = () => {
+            loadLocal();
+            if(appData.keywords.length === 0) addKeywordRow();
+        };
+
+        // Tab Switching Logic
+        function switchTab(evt, tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('border-blue-600', 'text-blue-600', 'font-bold');
+                btn.classList.add('border-transparent', 'text-gray-500');
+            });
+            document.getElementById(tabId).classList.add('active');
+            evt.currentTarget.classList.remove('border-transparent', 'text-gray-500');
+            evt.currentTarget.classList.add('border-blue-600', 'text-blue-600', 'font-bold');
+        }
+
+        // Add Keyword Row
+        function addKeywordRow(data = { topic: "", keyword: "", intent: "Informational", type: "Blog", url: "/" }) {
+            const tbody = document.getElementById('keywordTableBody');
+            const tr = document.createElement('tr');
+            tr.className = "border-b hover:bg-gray-50 transition";
+            tr.innerHTML = `
+                <td class="p-2"><input type="text" class="w-full p-2 border rounded" value="${data.topic}" placeholder="مثال: SEO"></td>
+                <td class="p-2"><input type="text" class="w-full p-2 border rounded" value="${data.keyword}" placeholder="technical seo"></td>
+                <td class="p-2">
+                    <select class="w-full p-2 border rounded bg-white">
+                        <option value="Informational" ${data.intent === 'Informational' ? 'selected' : ''}>Informational</option>
+                        <option value="Commercial" ${data.intent === 'Commercial' ? 'selected' : ''}>Commercial</option>
+                        <option value="Transactional" ${data.intent === 'Transactional' ? 'selected' : ''}>Transactional</option>
+                    </select>
+                </td>
+                <td class="p-2"><input type="text" class="w-full p-2 border rounded" value="${data.type}" placeholder="Pillar Page"></td>
+                <td class="p-2"><input type="text" class="w-full p-2 border rounded" value="${data.url}" placeholder="/seo-guide"></td>
+                <td class="p-2 text-center">
+                    <button onclick="this.closest('tr').remove()" class="text-red-500 hover:text-red-700"><i class="fas fa-trash"></i></button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        }
+
+        // Mock AI Functions (Replace with actual Gemini/OpenAI API calls in production)
+        function analyzeWithAI() {
+            const btn = event.currentTarget;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري التحليل...';
+            setTimeout(() => {
+                document.getElementById('products').value = "تم استخراج المنتجات بناءً على الموقع والفكرة... (استبدل هذا بـ API call)";
+                document.getElementById('audience').value = "تم تحديد الجمهور المستهدف... (استبدل هذا بـ API call)";
+                document.getElementById('painpoints').value = "تم تحديد مشاكل العملاء... (استبدل هذا بـ API call)";
+                document.getElementById('adviceImportant').value = "ركز على تحسين سرعة الموقع للموبايل أولاً.";
+                btn.innerHTML = '<i class="fas fa-robot"></i> تحليل المشروع بالذكاء الاصطناعي';
+                saveLocal();
+            }, 1500);
+        }
+
+        function generateKeywordsAI() {
+            const topic = document.getElementById('aiKeywordTopic').value;
+            if(!topic) return alert('يرجى إدخال موضوع أولاً');
+            addKeywordRow({ topic: topic, keyword: `أفضل ${topic}`, intent: "Commercial", type: "Comparison", url: `/${topic}-best` });
+            addKeywordRow({ topic: topic, keyword: `خدمات ${topic}`, intent: "Transactional", type: "Service Page", url: `/${topic}-services` });
+            saveLocal();
+        }
+
+        // Save & Load
+        function saveLocal() {
+            appData.businessIdea = document.getElementById('businessIdea').value;
+            appData.businessUrl = document.getElementById('businessUrl').value;
+            appData.products = document.getElementById('products').value;
+            appData.audience = document.getElementById('audience').value;
+            appData.painpoints = document.getElementById('painpoints').value;
+            appData.adviceImportant = document.getElementById('adviceImportant').value;
+            
+            localStorage.setItem('seoDashboardData', JSON.stringify(appData));
+            alert('تم الحفظ محلياً بنجاح!');
+        }
+
+        function loadLocal() {
+            const saved = localStorage.getItem('seoDashboardData');
+            if(saved) {
+                appData = JSON.parse(saved);
+                document.getElementById('businessIdea').value = appData.businessIdea || '';
+                document.getElementById('businessUrl').value = appData.businessUrl || '';
+                document.getElementById('products').value = appData.products || '';
+                document.getElementById('audience').value = appData.audience || '';
+                document.getElementById('painpoints').value = appData.painpoints || '';
+                document.getElementById('adviceImportant').value = appData.adviceImportant || '';
+            }
+        }
+    </script>
+</body>
+</html>

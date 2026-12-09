@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <meta name="text-scale" content="scale">
+    <title>أداة استراتيجية محتوى SEO</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config = { darkMode: 'class' };</script>
+    <script>
+      // يطابق ثوابت js/display.js — عدّل الاثنين معًا
+      try {
+        var raw = JSON.parse(localStorage.getItem('seo_display_settings') || '{}');
+        var theme = ['auto', 'light', 'dark'].includes(raw.theme) ? raw.theme : 'auto';
+        var prefersDark = matchMedia('(prefers-color-scheme: dark)').matches;
+        var resolved = theme === 'dark' || (theme === 'auto' && prefersDark) ? 'dark' : 'light';
+        if (resolved === 'dark') document.documentElement.classList.add('dark');
+        document.documentElement.style.colorScheme = resolved;
+        var scale = [1, 1.125, 1.25].includes(raw.fontScale) ? raw.fontScale : 1;
+        document.documentElement.style.fontSize = (scale * 100) + '%';
+        if (raw.highContrast === true) document.documentElement.classList.add('high-contrast');
+        if (raw.reduceMotion === true) document.documentElement.classList.add('reduce-motion');
+      } catch (e) {}
+    </script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="min-h-screen pb-10">
+
+    <!-- Navbar -->
+    <nav class="bg-slate-900 text-white p-4 shadow-lg sticky top-0 z-40">
+        <div class="container mx-auto flex justify-between items-center flex-wrap gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/30">
+                    <i class="fas fa-chart-line text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold leading-tight">SEO Strategy Hub</h1>
+                    <p class="text-xs text-slate-400">نسخة الـ Localhost المستقلة</p>
+                </div>
+            </div>
+            
+            <!-- AI Settings & Projects Button -->
+            <div class="flex items-center gap-2">
+                <span id="currentProjectName" class="text-sm font-bold text-emerald-400 bg-slate-800 px-3 py-1 rounded-full hidden border border-slate-700">مشروع جديد</span>
+                <button type="button" id="btn-open-projects" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition shadow-sm flex items-center gap-2">
+                    <i class="fas fa-folder-open text-amber-400"></i> مشاريعي
+                </button>
+                <button type="button" id="btn-open-display" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition shadow-sm flex items-center gap-2">
+                    <i class="fas fa-eye text-teal-300"></i> <span class="hidden sm:inline">العرض والقراءة</span>
+                </button>
+                <button type="button" id="btn-open-ai-settings" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition shadow-sm flex items-center gap-2">
+                    <i class="fas fa-microchip text-blue-400"></i> إعدادات الذكاء الاصطناعي
+                </button>
+            </div>
+
+            <div class="flex gap-3">
+                <!-- Export Dropdown -->
+                <div class="relative group">
+                    <button class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-4 py-2 rounded-lg text-sm font-semibold transition shadow-sm flex items-center gap-2">
+                        <i class="fas fa-file-export text-emerald-400"></i> تصدير <i class="fas fa-chevron-down text-xs ml-1"></i>
+                    </button>
+                    <div class="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-xl hidden group-hover:block group-focus-within:block border border-slate-200 z-50 overflow-hidden dark:bg-slate-800 dark:border-slate-700">
+                        <button type="button" id="btn-export-csv" class="w-full text-right px-4 py-3 text-sm text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition flex items-center gap-2 border-b border-slate-100 dark:text-slate-200"><i class="fas fa-file-csv w-4 text-center"></i> تصدير لـ Excel (CSV)</button>
+                        <button type="button" id="btn-export-md" class="w-full text-right px-4 py-3 text-sm text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition flex items-center gap-2 border-b border-slate-100 dark:text-slate-200"><i class="fab fa-markdown w-4 text-center"></i> تقرير الاستراتيجية (MD)</button>
+                        <button type="button" id="btn-export-json" class="w-full text-right px-4 py-3 text-sm text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition flex items-center gap-2 border-b border-slate-100 dark:text-slate-200"><i class="fas fa-file-code text-purple-500"></i> نسخة احتياطية (JSON)</button>
+                    </div>
+                </div>
+                <button type="button" id="btn-save" class="bg-blue-600 hover:bg-blue-700 border border-blue-700 px-4 py-2 rounded-lg text-sm font-semibold transition shadow-sm flex items-center gap-2">
+                    <i class="fas fa-save text-white"></i> حفظ التعديلات
+                </button>
+                <span id="saveStatus" class="text-xs text-slate-400 self-center" role="status" aria-live="polite"></span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto mt-8 px-4 max-w-7xl">
+        <!-- Tabs Header -->
+        <div class="flex border-b border-slate-200 gap-2 overflow-x-auto mb-6 bg-white rounded-t-xl px-2 pt-2 dark:border-slate-700 dark:bg-slate-800">
+            <button class="tab-btn active pb-3 px-6 border-b-2 border-blue-600 font-bold text-blue-600 transition flex items-center gap-2 dark:text-blue-300"  data-tab="analysis" type="button">
+                <i class="fas fa-briefcase"></i> 1. تحليل البزنس
+            </button>
+            <button class="tab-btn pb-3 px-6 border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition flex items-center gap-2 dark:text-slate-400"  data-tab="mapping" type="button">
+                <i class="fas fa-sitemap"></i> 2. خريطة الكلمات
+            </button>
+            <button class="tab-btn pb-3 px-6 border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition flex items-center gap-2 dark:text-slate-400"  data-tab="kw-analysis" type="button">
+                <i class="fas fa-chart-pie"></i> 3. تحليل المنافسة
+            </button>
+        </div>
+
+        <!-- Tab 1: Business Analysis -->
+        <div id="analysis" class="tab-content active">
+            <div class="glass-panel rounded-b-xl rounded-tl-xl shadow-sm border border-slate-200 p-6 md:p-8 dark:border-slate-700">
+                
+                <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-5 mb-8 dark:bg-indigo-950/50 dark:border-indigo-800">
+                    <h2 class="font-bold text-indigo-900 mb-4 flex items-center gap-2 dark:text-indigo-100">
+                        <i class="fas fa-wand-magic-sparkles text-indigo-600 dark:text-indigo-300"></i> المساعد الذكي لتحليل المشروع
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label class="block text-sm font-bold text-indigo-900 mb-2 dark:text-indigo-100">فكرة المشروع / النشاط:</label>
+                            <input type="text" id="businessIdea" class="w-full p-3 border border-indigo-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none bg-white dark:border-indigo-800 dark:bg-slate-800" placeholder="مثال: متجر لبيع القهوة المختصة وأدواتها">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-indigo-900 mb-2 dark:text-indigo-100">رابط الموقع (اختياري):</label>
+                            <input type="url" id="businessUrl" class="w-full p-3 border border-indigo-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none bg-white text-left dark:border-indigo-800 dark:bg-slate-800" dir="ltr" placeholder="https://example.com">
+                        </div>
+                    </div>
+                    <button id="btn-analyze" type="button" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-lg shadow-md transition flex justify-center items-center gap-2">
+                        <i class="fas fa-robot"></i> استخراج استراتيجية العمل بالذكاء الاصطناعي
+                    </button>
+                </div>
+
+                <!-- Outputs -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500 transition dark:bg-slate-800 dark:border-slate-700">
+                        <label class="block font-bold mb-3 text-slate-800 flex items-center gap-2 dark:text-slate-100">
+                            <i class="fas fa-box-open text-blue-500"></i> المنتجات / الخدمات:
+                        </label>
+                        <textarea id="products" class="w-full h-32 p-0 border-none resize-y focus:ring-0 text-sm text-slate-600 dark:text-slate-300" placeholder="ما الذي تبيعه أو تقدمه بالتحديد؟..."></textarea>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500 transition dark:bg-slate-800 dark:border-slate-700">
+                        <label class="block font-bold mb-3 text-slate-800 flex items-center gap-2 dark:text-slate-100">
+                            <i class="fas fa-users text-emerald-500"></i> الجمهور المستهدف:
+                        </label>
+                        <textarea id="audience" class="w-full h-32 p-0 border-none resize-y focus:ring-0 text-sm text-slate-600 dark:text-slate-300" placeholder="من هو عميلك المثالي؟..."></textarea>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm focus-within:border-rose-500 focus-within:ring-1 focus-within:ring-rose-500 transition dark:bg-slate-800 dark:border-slate-700">
+                        <label class="block font-bold mb-3 text-slate-800 flex items-center gap-2 dark:text-slate-100">
+                            <i class="fas fa-heart-crack text-rose-500"></i> نقاط الألم والمشاكل:
+                        </label>
+                        <textarea id="painpoints" class="w-full h-32 p-0 border-none resize-y focus:ring-0 text-sm text-slate-600 dark:text-slate-300" placeholder="ما هي أكبر مشاكل وأسئلة جمهورك؟..."></textarea>
+                    </div>
+                </div>
+
+                <div class="border-t border-slate-200 pt-8 mt-4 dark:border-slate-700">
+                    <h3 class="font-bold text-lg mb-6 text-slate-800 flex items-center gap-2 dark:text-slate-100">
+                        <i class="fas fa-lightbulb text-amber-500"></i> استراتيجيات ونصائح مخصصة
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-rose-50 p-5 rounded-xl border border-rose-200 shadow-sm dark:bg-rose-950/50 dark:border-rose-800">
+                            <h4 class="font-bold text-rose-800 mb-3 text-sm flex items-center gap-2 dark:text-rose-200"><i class="fas fa-circle-exclamation"></i> نصائح حتمية للمشروع</h4>
+                            <textarea id="adviceImportant" class="w-full h-32 p-0 border-none bg-transparent resize-y focus:outline-none text-sm text-rose-900 dark:text-rose-100" placeholder="توجيهات لا غنى عنها..."></textarea>
+                        </div>
+                        <div class="bg-amber-50 p-5 rounded-xl border border-amber-200 shadow-sm dark:bg-amber-950/50 dark:border-amber-800">
+                            <h4 class="font-bold text-amber-800 mb-3 text-sm flex items-center gap-2 dark:text-amber-200"><i class="fas fa-shield-halved"></i> استراتيجية متوسطة الأهمية</h4>
+                            <textarea id="adviceMedium" class="w-full h-32 p-0 border-none bg-transparent resize-y focus:outline-none text-sm text-amber-900 dark:text-amber-100" placeholder="نصائح لزيادة الفعالية..."></textarea>
+                        </div>
+                        <div class="bg-sky-50 p-5 rounded-xl border border-sky-200 shadow-sm dark:bg-sky-950/50 dark:border-sky-800">
+                            <h4 class="font-bold text-sky-800 mb-3 text-sm flex items-center gap-2 dark:text-sky-200"><i class="fas fa-star"></i> أفكار إضافية للتميز</h4>
+                            <textarea id="adviceOptional" class="w-full h-32 p-0 border-none bg-transparent resize-y focus:outline-none text-sm text-sky-900 dark:text-sky-100" placeholder="أفكار للتفوق على المنافسين..."></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 2: Keyword Mapping -->
+        <div id="mapping" class="tab-content">
+            <div class="glass-panel rounded-b-xl rounded-tl-xl shadow-sm border border-slate-200 p-6 overflow-hidden dark:border-slate-700">
+                
+                <div class="bg-purple-50 border border-purple-100 rounded-xl p-5 mb-6 flex flex-col md:flex-row justify-between items-start gap-4 dark:bg-purple-950/50 dark:border-purple-800">
+                    <div class="flex-1 w-full">
+                        <label class="block text-sm font-bold text-purple-900 mb-2 dark:text-purple-100">توليد واكتشاف الكلمات بالذكاء الاصطناعي:</label>
+                        <div class="flex flex-col gap-3">
+                            <div class="flex gap-2">
+                                <input type="text" id="aiKeywordTopic" class="w-full p-3 border border-purple-200 bg-white rounded-lg focus:ring-2 focus:ring-purple-500 outline-none dark:border-purple-800 dark:bg-slate-800" placeholder="أدخل موضوعاً رئيسياً هنا (مثال: صيانة سيارات، ادوات قهوة...)">
+                                <button id="btn-generate-kw" type="button" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-lg font-bold transition whitespace-nowrap flex items-center gap-2 shadow-md">
+                                    <i class="fas fa-bolt"></i> توليد
+                                </button>
+                            </div>
+                            <button id="btn-suggest-longtail" type="button" class="w-full bg-indigo-100 hover:bg-indigo-200 text-indigo-800 border border-indigo-200 px-6 py-3 rounded-lg font-bold transition flex items-center justify-center gap-2 shadow-sm dark:text-indigo-200 dark:border-indigo-800">
+                                <i class="fas fa-lightbulb text-amber-500 text-lg"></i> اكتشاف كلمات طويلة الذيل (Long-Tail) للمشروع تلقائياً
+                            </button>
+                        </div>
+                        <p class="text-xs text-purple-600 mt-3 dark:text-purple-300"><i class="fas fa-info-circle"></i> يمكنك توليد كلمات لموضوع محدد، أو جعل الذكاء الاصطناعي يبحث لك عن فرص (Long-Tail) ذهبية بناءً على تحليل مشروعك ونقاط ألم جمهورك.</p>
+                    </div>
+                    <button type="button" id="btn-add-kw" class="bg-slate-800 hover:bg-slate-700 text-white px-6 py-3 rounded-lg font-bold transition whitespace-nowrap flex items-center gap-2 shadow-md md:mt-7">
+                        <i class="fas fa-plus"></i> إضافة صف يدوياً
+                    </button>
+                </div>
+
+                                <div class="flex flex-wrap gap-2 items-center mb-4">
+                    <input type="text" id="kwSearch" class="p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm flex-1 min-w-[180px] dark:border-slate-700" placeholder="بحث في الموضوع أو الكلمة أو الرابط أو الملاحظات...">
+                    <select id="kwIntentFilter" class="p-2.5 border border-slate-300 rounded-lg text-sm bg-white dark:border-slate-700 dark:bg-slate-800" aria-label="فلترة حسب نية البحث">
+                        <option value="">كل النيات</option>
+                        <option value="Informational">Informational</option>
+                        <option value="Commercial">Commercial</option>
+                        <option value="Transactional">Transactional</option>
+                    </select>
+                    <select id="kwStatusFilter" class="p-2.5 border border-slate-300 rounded-lg text-sm bg-white dark:border-slate-700 dark:bg-slate-800" aria-label="فلترة حسب الحالة">
+                        <option value="">كل الحالات</option>
+                        <option value="idea">فكرة</option>
+                        <option value="planned">مخطط</option>
+                        <option value="writing">قيد الكتابة</option>
+                        <option value="published">منشور</option>
+                    </select>
+                    <button type="button" id="btn-clear-filters" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 px-4 py-2.5 rounded-lg text-sm font-bold transition dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200">مسح الفلاتر</button>
+                    <label for="importCsvFile" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 px-4 py-2.5 rounded-lg text-sm font-bold transition cursor-pointer dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200">استيراد CSV</label>
+                    <input type="file" id="importCsvFile" accept=".csv,text/csv" class="hidden">
+                    <label for="importJsonFile" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 px-4 py-2.5 rounded-lg text-sm font-bold transition cursor-pointer dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200">استيراد JSON</label>
+                    <input type="file" id="importJsonFile" accept=".json,application/json" class="hidden">
+                </div>
+
+<div tabindex="0" role="region" aria-label="جدول خريطة الكلمات المفتاحية" class="overflow-x-auto rounded-xl border border-slate-200 shadow-sm bg-white dark:border-slate-700 dark:bg-slate-800">
+                    <table class="text-sm text-right" style="min-width:1541px">
+                        <colgroup>
+                            <col style="width:160px">
+                            <col style="width:215px">
+                            <col style="width:140px">
+                            <col style="width:125px">
+                            <col style="width:115px">
+                            <col style="width:105px">
+                            <col style="width:125px">
+                            <col style="width:145px">
+                            <col style="width:190px">
+                            <col style="width:165px">
+                            <col style="width:56px">
+                        </colgroup>
+                        <thead class="bg-slate-100 text-slate-700 border-b border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700">
+                            <tr>
+                                <th class="p-4 font-bold">الموضوع (Topic/Cluster)</th>
+                                <th class="p-4 font-bold">الكلمة المستهدفة (Keyword)</th>
+                                <th class="p-4 font-bold">نية البحث (Intent)</th>
+                                <th class="p-4 font-bold">الحالة (Status)</th>
+                                <th class="p-4 font-bold">الأولوية (Priority)</th>
+                                <th class="p-4 font-bold">حجم البحث (Volume)</th>
+                                <th class="p-4 font-bold">الصعوبة (Difficulty)</th>
+                                <th class="p-4 font-bold">نوع المحتوى (Content Type)</th>
+                                <th class="p-4 font-bold">الرابط المستهدف (URL)</th>
+                                <th class="p-4 font-bold">ملاحظات (Notes)</th>
+                                <th class="p-4 font-bold text-center w-16">إجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody id="keywordTableBody" class="divide-y divide-slate-100 dark:divide-slate-700">
+                            <!-- Rows will be added here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 3: Keyword & Competitor Analysis -->
+        <div id="kw-analysis" class="tab-content">
+            <div class="glass-panel rounded-b-xl rounded-tl-xl shadow-sm border border-slate-200 p-6 dark:border-slate-700">
+                <div class="bg-teal-50 border border-teal-100 rounded-xl p-5 mb-6 dark:bg-teal-950/50 dark:border-teal-800">
+                    <h2 class="font-bold text-teal-900 mb-4 flex items-center gap-2 dark:text-teal-100">
+                        <i class="fas fa-bullseye text-teal-600 dark:text-teal-300"></i> رادار الكلمات المفتاحية (محاكاة أدوات الـ SEO)
+                    </h2>
+                    <p class="text-sm text-teal-700 mb-4 dark:text-teal-200">أدخل كلمة مفتاحية تريد المنافسة عليها. سيقوم الذكاء الاصطناعي بمحاكاة أدوات الـ SEO لتقدير حجم البحث، تقييم المنافسين، واكتشاف ثغرات المحتوى (Content Gap) بناءً على بيانات مشروعك.</p>
+                    <div class="flex gap-2">
+                        <input type="text" id="targetAnalysisKw" class="w-full p-3 border border-teal-200 bg-white rounded-lg focus:ring-2 focus:ring-teal-500 outline-none dark:border-teal-800 dark:bg-slate-800" placeholder="اكتب الكلمة المفتاحية هنا (مثال: شركة تنظيف بالرياض)">
+                        <button id="btn-analyze-kw" type="button" class="bg-teal-600 hover:bg-teal-700 text-white px-6 py-3 rounded-lg font-bold transition whitespace-nowrap flex items-center gap-2 shadow-md">
+                            <i class="fas fa-search"></i> فحص الكلمة
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Analysis Results -->
+                <div id="kwAnalysisResults" class="hidden grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Volume & Difficulty -->
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col gap-4 focus-within:ring-1 focus-within:ring-teal-500 transition dark:bg-slate-800 dark:border-slate-700">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <h3 class="font-bold text-slate-800 dark:text-slate-100"><i class="fas fa-fire text-orange-500"></i> حجم البحث والنية</h3>
+                        </div>
+                        <div>
+                            <span class="text-xs text-slate-500 block mb-1 dark:text-slate-400">النية (Search Intent)</span>
+                            <div id="kwIntentRes" class="font-bold text-slate-800 bg-slate-50 p-3 rounded border border-slate-100 dark:text-slate-100 dark:bg-slate-900">-</div>
+                        </div>
+                        <div>
+                            <span class="text-xs text-slate-500 block mb-1 dark:text-slate-400">حجم البحث التقديري</span>
+                            <div id="kwVolumeRes" class="font-bold text-blue-600 bg-blue-50 p-3 rounded border border-blue-100 dark:text-blue-300 dark:bg-blue-950/50 dark:border-blue-800">-</div>
+                        </div>
+                    </div>
+
+                    <!-- Competition -->
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col gap-4 focus-within:ring-1 focus-within:ring-rose-500 transition dark:bg-slate-800 dark:border-slate-700">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <h3 class="font-bold text-slate-800 dark:text-slate-100"><i class="fas fa-shield-halved text-rose-500"></i> تقييم المنافسة</h3>
+                        </div>
+                        <div>
+                            <span class="text-xs text-slate-500 block mb-1 dark:text-slate-400">صعوبة الكلمة (KD)</span>
+                            <div id="kwDifficultyRes" class="font-bold text-rose-600 bg-rose-50 p-3 rounded border border-rose-100 dark:text-rose-300 dark:bg-rose-950/50 dark:border-rose-800">-</div>
+                        </div>
+                        <div>
+                            <span class="text-xs text-slate-500 block mb-1 dark:text-slate-400">طبيعة المنافسين المتصدرين</span>
+                            <div id="kwCompetitorsRes" class="text-sm text-slate-700 bg-slate-50 p-3 rounded border border-slate-100 h-full leading-relaxed dark:text-slate-200 dark:bg-slate-900">-</div>
+                        </div>
+                    </div>
+
+                    <!-- Opportunity -->
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm md:col-span-2 focus-within:ring-1 focus-within:ring-amber-500 transition dark:bg-slate-800 dark:border-slate-700">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
+                            <h3 class="font-bold text-slate-800 dark:text-slate-100"><i class="fas fa-lightbulb text-amber-500"></i> ثغرة المحتوى (Content Gap) وفرصة التصدر</h3>
+                        </div>
+                        <p id="kwOpportunityRes" class="text-sm font-semibold text-slate-700 leading-relaxed bg-amber-50 p-4 rounded-lg border border-amber-100 dark:text-slate-200 dark:bg-amber-950/50 dark:border-amber-800">-</p>
+                        <button type="button" id="btn-add-to-map" class="hidden mt-4 bg-amber-600 hover:bg-amber-700 text-white px-5 py-2.5 rounded-lg font-bold text-sm transition items-center gap-2 shadow-sm"><i class="fas fa-plus"></i> إضافة إلى الخريطة</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Display & Reading Modal -->
+    <dialog id="displaySettingsModal" aria-labelledby="displaySettingsTitle" class="p-0 border-0 bg-transparent shadow-none w-[min(92vw,28rem)] rounded-xl overflow-hidden">
+        <div class="bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 rounded-xl shadow-2xl w-full overflow-hidden">
+            <div class="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 p-4 flex justify-between items-center">
+                <h3 id="displaySettingsTitle" class="font-bold text-lg flex items-center gap-2"><i class="fas fa-eye text-teal-500"></i> العرض والقراءة</h3>
+                <button type="button" id="btn-close-display" aria-label="إغلاق" class="text-slate-400 hover:text-rose-500 transition text-xl">&times;</button>
+            </div>
+            <div class="p-6 space-y-6">
+                <div>
+                    <p class="block text-sm font-bold mb-2" id="displayThemeLabel">المظهر</p>
+                    <div class="flex flex-wrap gap-2" role="group" aria-labelledby="displayThemeLabel">
+                        <button type="button" data-theme-option="light" class="px-4 py-2 rounded-lg font-bold text-sm transition bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600">فاتح</button>
+                        <button type="button" data-theme-option="dark" class="px-4 py-2 rounded-lg font-bold text-sm transition bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600">داكن</button>
+                        <button type="button" data-theme-option="auto" class="px-4 py-2 rounded-lg font-bold text-sm transition bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600">تلقائي (النظام)</button>
+                    </div>
+                </div>
+                <div>
+                    <p class="block text-sm font-bold mb-2" id="displayFontLabel">حجم الخط</p>
+                    <div class="flex flex-wrap gap-2" role="group" aria-labelledby="displayFontLabel">
+                        <button type="button" data-font-option="1" class="px-4 py-2 rounded-lg font-bold text-sm transition bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600">عادي</button>
+                        <button type="button" data-font-option="1.125" class="px-4 py-2 rounded-lg font-bold text-sm transition bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600">كبير</button>
+                        <button type="button" data-font-option="1.25" class="px-4 py-2 rounded-lg font-bold text-sm transition bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600">أكبر</button>
+                    </div>
+                </div>
+                <div class="space-y-3">
+                    <button type="button" id="toggle-contrast" role="switch" aria-checked="false" class="w-full flex justify-between items-center p-3 border border-slate-200 dark:border-slate-600 rounded-lg bg-slate-50 dark:bg-slate-900 font-bold text-sm">
+                        <span>تباين عالٍ</span><span class="switch-state text-slate-500 dark:text-slate-300">معطّل</span>
+                    </button>
+                    <button type="button" id="toggle-motion" role="switch" aria-checked="false" class="w-full flex justify-between items-center p-3 border border-slate-200 dark:border-slate-600 rounded-lg bg-slate-50 dark:bg-slate-900 font-bold text-sm">
+                        <span>تقليل الحركة</span><span class="switch-state text-slate-500 dark:text-slate-300">معطّل</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- Projects Modal -->
+    <dialog id="projectsModal" aria-labelledby="projectsModalTitle" class="p-0 border-0 bg-transparent shadow-none w-[min(92vw,48rem)] max-h-[85vh] rounded-xl overflow-hidden">
+        <div class="bg-white rounded-xl shadow-2xl w-full overflow-hidden flex flex-col max-h-[85vh] dark:bg-slate-800">
+            <div class="bg-slate-50 border-b border-slate-200 p-4 flex justify-between items-center dark:bg-slate-900 dark:border-slate-700">
+                <h3 id="projectsModalTitle" class="font-bold text-lg text-slate-800 flex items-center gap-2 dark:text-slate-100"><i class="fas fa-folder-open text-amber-500"></i> إدارة مشاريعك المحفوظة</h3>
+                <button type="button" id="btn-close-projects" aria-label="إغلاق" class="text-slate-400 hover:text-rose-500 transition text-xl">&times;</button>
+            </div>
+            <div class="p-6 overflow-y-auto flex-1 bg-slate-50/50 min-h-[300px] dark:bg-slate-900/60">
+                <div class="flex justify-between items-center mb-6">
+                    <p class="text-sm text-slate-600 dark:text-slate-300"><i class="fas fa-info-circle"></i> يتم حفظ مشاريعك محلياً في متصفحك. يمكنك إنشاء مساحات عمل لا نهائية.</p>
+                    <button type="button" autofocus id="btn-create-project" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-lg text-sm font-bold transition flex items-center gap-2 shadow-sm">
+                        <i class="fas fa-plus"></i> إنشاء مشروع جديد
+                    </button>
+                </div>
+                <div id="projectsList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Projects will be injected here -->
+                </div>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- AI Settings Modal -->
+    <dialog id="aiSettingsModal" aria-labelledby="aiSettingsTitle" class="p-0 border-0 bg-transparent shadow-none w-[min(92vw,42rem)] max-h-[90vh] rounded-xl overflow-hidden">
+        <div class="bg-white rounded-xl shadow-2xl w-full overflow-hidden max-h-[90vh] overflow-y-auto dark:bg-slate-800">
+            <div class="bg-slate-50 border-b border-slate-200 p-4 flex justify-between items-center dark:bg-slate-900 dark:border-slate-700">
+                <h3 id="aiSettingsTitle" class="font-bold text-lg text-slate-800 flex items-center gap-2 dark:text-slate-100"><i class="fas fa-cogs text-blue-600 dark:text-blue-300"></i> إعدادات ربط الذكاء الاصطناعي</h3>
+                <button type="button" id="btn-close-ai" aria-label="إغلاق" class="text-slate-400 hover:text-rose-500 transition text-xl">&times;</button>
+            </div>
+            <div class="p-6 space-y-4 text-right">
+                <p class="text-sm text-slate-500 mb-4 dark:text-slate-400">يمكنك ربط الأداة بأي نموذج ذكاء اصطناعي (مثل: Gemini, ChatGPT, Claude عبر OpenRouter، أو حتى نماذج محلية عبر LM Studio).</p>
+                
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2 dark:text-slate-200">مزود الخدمة (Provider):</label>
+                    <select autofocus id="aiProvider" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+                        <option value="gemini">Google Gemini (الافتراضي)</option>
+                        <option value="openai">OpenAI Compatible (ChatGPT, Groq, OpenRouter, Local)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2 dark:text-slate-200">مفتاح الـ API (API Key):</label>
+                    <input type="password" id="aiApiKey" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-left dark:border-slate-700" dir="ltr" placeholder="أدخل مفتاح الـ API هنا...">
+                </div>
+
+                <div id="openaiFields" class="hidden space-y-4 border-t border-slate-100 pt-4 mt-2">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2 dark:text-slate-200">رابط الـ API (Base URL):</label>
+                        <input type="url" id="aiBaseUrl" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-left dark:border-slate-700" dir="ltr" placeholder="https://api.openai.com/v1">
+                        <p class="text-xs text-slate-500 mt-1 dark:text-slate-400">أمثلة: <code class="bg-slate-100 px-1 rounded dark:bg-slate-800">https://api.groq.com/openai/v1</code> لـ Groq | <code class="bg-slate-100 px-1 rounded dark:bg-slate-800">http://localhost:1234/v1</code> لـ LM Studio</p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2 dark:text-slate-200">اسم النموذج (Model Name):</label>
+                        <input type="text" id="aiModelName" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-left dark:border-slate-700" dir="ltr" placeholder="gpt-4o-mini">
+                    </div>
+                </div>
+
+                <div id="geminiFields" class="space-y-4 border-t border-slate-100 pt-4 mt-2">
+                     <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2 dark:text-slate-200">اسم النموذج (Model Name):</label>
+                        <input type="text" id="geminiModelName" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-left dark:border-slate-700" dir="ltr" placeholder="gemini-3.5-flash-lite" value="gemini-3.5-flash-lite">
+                    </div>
+                </div>
+
+            </div>
+            <div class="bg-slate-50 border-t border-slate-200 p-4 flex justify-end gap-3 dark:bg-slate-900 dark:border-slate-700">
+                <span id="testConnectionResult" class="text-sm font-bold text-slate-500 me-auto dark:text-slate-400" role="status" aria-live="polite"></span>
+                <button type="button" id="btn-test-connection" class="px-4 py-2 rounded-lg text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 transition font-bold flex items-center gap-2 dark:text-slate-200 dark:bg-slate-800 dark:border-slate-700"><i class="fas fa-plug text-teal-600 dark:text-teal-300"></i> اختبار الاتصال</button>
+                <button type="button" id="btn-cancel-ai" class="px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-200 transition font-bold dark:text-slate-300">إلغاء</button>
+                <button type="button" id="btn-save-ai" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg transition font-bold shadow-md flex items-center gap-2">
+                    <i class="fas fa-save"></i> حفظ الإعدادات
+                </button>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>

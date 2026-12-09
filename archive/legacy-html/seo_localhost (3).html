@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>أداة استراتيجية محتوى SEO</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
+        
+        body { 
+            font-family: 'Cairo', sans-serif; 
+            background-color: #f8fafc; 
+            color: #1e293b;
+        }
+        
+        .tab-content { 
+            display: none; 
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        .tab-content.active { display: block; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .glass-panel { 
+            background: rgba(255, 255, 255, 0.95); 
+            backdrop-filter: blur(10px); 
+        }
+
+        #toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-10">
+
+    <!-- Navbar -->
+    <nav class="bg-slate-900 text-white p-4 shadow-lg sticky top-0 z-40">
+        <div class="container mx-auto flex justify-between items-center flex-wrap gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/30">
+                    <i class="fas fa-chart-line text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold leading-tight">SEO Strategy Hub</h1>
+                    <p class="text-xs text-slate-400">نسخة الـ Localhost المستقلة</p>
+                </div>
+            </div>
+            
+            <!-- AI Settings & Projects Button -->
+            <div class="flex items-center gap-2">
+                <span id="currentProjectName" class="text-sm font-bold text-emerald-400 bg-slate-800 px-3 py-1 rounded-full hidden border border-slate-700">مشروع جديد</span>
+                <button onclick="openProjectsModal()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition shadow-sm flex items-center gap-2">
+                    <i class="fas fa-folder-open text-amber-400"></i> مشاريعي
+                </button>
+                <button onclick="openAiSettings()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition shadow-sm flex items-center gap-2">
+                    <i class="fas fa-microchip text-blue-400"></i> إعدادات الذكاء الاصطناعي
+                </button>
+            </div>
+
+            <div class="flex gap-3">
+                <!-- Export Dropdown -->
+                <div class="relative group">
+                    <button class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-4 py-2 rounded-lg text-sm font-semibold transition shadow-sm flex items-center gap-2">
+                        <i class="fas fa-file-export text-emerald-400"></i> تصدير <i class="fas fa-chevron-down text-xs ml-1"></i>
+                    </button>
+                    <div class="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-xl hidden group-hover:block border border-slate-200 z-50 overflow-hidden">
+                        <button onclick="exportCSV()" class="w-full text-right px-4 py-3 text-sm text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition flex items-center gap-2 border-b border-slate-100"><i class="fas fa-file-csv w-4 text-center"></i> تصدير لـ Excel (CSV)</button>
+                        <button onclick="exportMarkdown()" class="w-full text-right px-4 py-3 text-sm text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition flex items-center gap-2 border-b border-slate-100"><i class="fab fa-markdown w-4 text-center"></i> تقرير الاستراتيجية (MD)</button>
+                    </div>
+                </div>
+                <button onclick="saveLocal()" class="bg-blue-600 hover:bg-blue-700 border border-blue-700 px-4 py-2 rounded-lg text-sm font-semibold transition shadow-sm flex items-center gap-2">
+                    <i class="fas fa-save text-white"></i> حفظ التعديلات
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto mt-8 px-4 max-w-7xl">
+        <!-- Tabs Header -->
+        <div class="flex border-b border-slate-200 gap-2 overflow-x-auto mb-6 bg-white rounded-t-xl px-2 pt-2">
+            <button class="tab-btn active pb-3 px-6 border-b-2 border-blue-600 font-bold text-blue-600 transition flex items-center gap-2" onclick="switchTab(event, 'analysis')">
+                <i class="fas fa-briefcase"></i> 1. تحليل البزنس
+            </button>
+            <button class="tab-btn pb-3 px-6 border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition flex items-center gap-2" onclick="switchTab(event, 'mapping')">
+                <i class="fas fa-sitemap"></i> 2. خريطة الكلمات
+            </button>
+        </div>
+
+        <!-- Tab 1: Business Analysis -->
+        <div id="analysis" class="tab-content active">
+            <div class="glass-panel rounded-b-xl rounded-tl-xl shadow-sm border border-slate-200 p-6 md:p-8">
+                
+                <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-5 mb-8">
+                    <h2 class="font-bold text-indigo-900 mb-4 flex items-center gap-2">
+                        <i class="fas fa-wand-magic-sparkles text-indigo-600"></i> المساعد الذكي لتحليل المشروع
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label class="block text-sm font-bold text-indigo-900 mb-2">فكرة المشروع / النشاط:</label>
+                            <input type="text" id="businessIdea" class="w-full p-3 border border-indigo-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none bg-white" placeholder="مثال: متجر لبيع القهوة المختصة وأدواتها">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-indigo-900 mb-2">رابط الموقع (اختياري):</label>
+                            <input type="url" id="businessUrl" class="w-full p-3 border border-indigo-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none bg-white text-left" dir="ltr" placeholder="https://example.com">
+                        </div>
+                    </div>
+                    <button id="btn-analyze" onclick="analyzeWithAI()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-lg shadow-md transition flex justify-center items-center gap-2">
+                        <i class="fas fa-robot"></i> استخراج استراتيجية العمل بالذكاء الاصطناعي
+                    </button>
+                </div>
+
+                <!-- Outputs -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500 transition">
+                        <label class="block font-bold mb-3 text-slate-800 flex items-center gap-2">
+                            <i class="fas fa-box-open text-blue-500"></i> المنتجات / الخدمات:
+                        </label>
+                        <textarea id="products" class="w-full h-32 p-0 border-none resize-none focus:ring-0 text-sm text-slate-600" placeholder="ما الذي تبيعه أو تقدمه بالتحديد؟..."></textarea>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500 transition">
+                        <label class="block font-bold mb-3 text-slate-800 flex items-center gap-2">
+                            <i class="fas fa-users text-emerald-500"></i> الجمهور المستهدف:
+                        </label>
+                        <textarea id="audience" class="w-full h-32 p-0 border-none resize-none focus:ring-0 text-sm text-slate-600" placeholder="من هو عميلك المثالي؟..."></textarea>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm focus-within:border-rose-500 focus-within:ring-1 focus-within:ring-rose-500 transition">
+                        <label class="block font-bold mb-3 text-slate-800 flex items-center gap-2">
+                            <i class="fas fa-heart-crack text-rose-500"></i> نقاط الألم والمشاكل:
+                        </label>
+                        <textarea id="painpoints" class="w-full h-32 p-0 border-none resize-none focus:ring-0 text-sm text-slate-600" placeholder="ما هي أكبر مشاكل وأسئلة جمهورك؟..."></textarea>
+                    </div>
+                </div>
+
+                <div class="border-t border-slate-200 pt-8 mt-4">
+                    <h3 class="font-bold text-lg mb-6 text-slate-800 flex items-center gap-2">
+                        <i class="fas fa-lightbulb text-amber-500"></i> استراتيجيات ونصائح مخصصة
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-rose-50 p-5 rounded-xl border border-rose-200 shadow-sm">
+                            <h4 class="font-bold text-rose-800 mb-3 text-sm flex items-center gap-2"><i class="fas fa-circle-exclamation"></i> نصائح حتمية للمشروع</h4>
+                            <textarea id="adviceImportant" class="w-full h-32 p-0 border-none bg-transparent resize-none focus:outline-none text-sm text-rose-900" placeholder="توجيهات لا غنى عنها..."></textarea>
+                        </div>
+                        <div class="bg-amber-50 p-5 rounded-xl border border-amber-200 shadow-sm">
+                            <h4 class="font-bold text-amber-800 mb-3 text-sm flex items-center gap-2"><i class="fas fa-shield-halved"></i> استراتيجية متوسطة الأهمية</h4>
+                            <textarea id="adviceMedium" class="w-full h-32 p-0 border-none bg-transparent resize-none focus:outline-none text-sm text-amber-900" placeholder="نصائح لزيادة الفعالية..."></textarea>
+                        </div>
+                        <div class="bg-sky-50 p-5 rounded-xl border border-sky-200 shadow-sm">
+                            <h4 class="font-bold text-sky-800 mb-3 text-sm flex items-center gap-2"><i class="fas fa-star"></i> أفكار إضافية للتميز</h4>
+                            <textarea id="adviceOptional" class="w-full h-32 p-0 border-none bg-transparent resize-none focus:outline-none text-sm text-sky-900" placeholder="أفكار للتفوق على المنافسين..."></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 2: Keyword Mapping -->
+        <div id="mapping" class="tab-content">
+            <div class="glass-panel rounded-b-xl rounded-tl-xl shadow-sm border border-slate-200 p-6 overflow-hidden">
+                
+                <div class="bg-purple-50 border border-purple-100 rounded-xl p-5 mb-6 flex flex-col md:flex-row justify-between items-end gap-4">
+                    <div class="flex-1 w-full">
+                        <label class="block text-sm font-bold text-purple-900 mb-2">توليد خريطة الكلمات بالذكاء الاصطناعي (Cluster Generator):</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="aiKeywordTopic" class="w-full p-3 border border-purple-200 bg-white rounded-lg focus:ring-2 focus:ring-purple-500 outline-none" placeholder="أدخل موضوعاً رئيسياً هنا (مثال: صيانة سيارات، ادوات قهوة...)">
+                            <button id="btn-generate-kw" onclick="generateKeywordsAI()" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-lg font-bold transition whitespace-nowrap flex items-center gap-2 shadow-md">
+                                <i class="fas fa-bolt"></i> توليد
+                            </button>
+                        </div>
+                        <p class="text-xs text-purple-600 mt-2"><i class="fas fa-info-circle"></i> سيقوم الذكاء الاصطناعي بقراءة بيانات مشروعك من الصفحة الأولى وربطها بهذا الموضوع لبناء كلمات دقيقة.</p>
+                    </div>
+                    <button onclick="addKeywordRow()" class="bg-slate-800 hover:bg-slate-700 text-white px-6 py-3 rounded-lg font-bold transition whitespace-nowrap flex items-center gap-2 shadow-md">
+                        <i class="fas fa-plus"></i> إضافة صف يدوياً
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto rounded-xl border border-slate-200 shadow-sm bg-white">
+                    <table class="w-full text-sm text-right">
+                        <thead class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                            <tr>
+                                <th class="p-4 font-bold">الموضوع (Topic/Cluster)</th>
+                                <th class="p-4 font-bold">الكلمة المستهدفة (Keyword)</th>
+                                <th class="p-4 font-bold">نية البحث (Intent)</th>
+                                <th class="p-4 font-bold">نوع المحتوى (Content Type)</th>
+                                <th class="p-4 font-bold">الرابط المستهدف (URL)</th>
+                                <th class="p-4 font-bold text-center w-16">إجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody id="keywordTableBody" class="divide-y divide-slate-100">
+                            <!-- Rows will be added here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Projects Modal -->
+    <div id="projectsModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex justify-center items-center">
+        <div class="bg-white rounded-xl shadow-2xl w-11/12 md:w-2/3 max-w-3xl overflow-hidden transform transition-all flex flex-col max-h-[85vh]">
+            <div class="bg-slate-50 border-b border-slate-200 p-4 flex justify-between items-center">
+                <h3 class="font-bold text-lg text-slate-800 flex items-center gap-2"><i class="fas fa-folder-open text-amber-500"></i> إدارة مشاريعك المحفوظة</h3>
+                <button onclick="closeProjectsModal()" class="text-slate-400 hover:text-rose-500 transition text-xl">&times;</button>
+            </div>
+            <div class="p-6 overflow-y-auto flex-1 bg-slate-50/50 min-h-[300px]">
+                <div class="flex justify-between items-center mb-6">
+                    <p class="text-sm text-slate-600"><i class="fas fa-info-circle"></i> يتم حفظ مشاريعك محلياً في متصفحك. يمكنك إنشاء مساحات عمل لا نهائية.</p>
+                    <button onclick="createNewProject()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-lg text-sm font-bold transition flex items-center gap-2 shadow-sm">
+                        <i class="fas fa-plus"></i> إنشاء مشروع جديد
+                    </button>
+                </div>
+                <div id="projectsList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Projects will be injected here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Settings Modal -->
+    <div id="aiSettingsModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex justify-center items-center">
+        <div class="bg-white rounded-xl shadow-2xl w-11/12 md:w-1/2 max-w-2xl overflow-hidden transform transition-all">
+            <div class="bg-slate-50 border-b border-slate-200 p-4 flex justify-between items-center">
+                <h3 class="font-bold text-lg text-slate-800 flex items-center gap-2"><i class="fas fa-cogs text-blue-600"></i> إعدادات ربط الذكاء الاصطناعي</h3>
+                <button onclick="closeAiSettings()" class="text-slate-400 hover:text-rose-500 transition text-xl">&times;</button>
+            </div>
+            <div class="p-6 space-y-4 text-right">
+                <p class="text-sm text-slate-500 mb-4">يمكنك ربط الأداة بأي نموذج ذكاء اصطناعي (مثل: Gemini, ChatGPT, Claude عبر OpenRouter، أو حتى نماذج محلية عبر LM Studio).</p>
+                
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">مزود الخدمة (Provider):</label>
+                    <select id="aiProvider" onchange="toggleAiFields()" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white font-bold text-slate-800">
+                        <option value="gemini">Google Gemini (الافتراضي)</option>
+                        <option value="openai">OpenAI Compatible (ChatGPT, Groq, OpenRouter, Local)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">مفتاح الـ API (API Key):</label>
+                    <input type="password" id="aiApiKey" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-left" dir="ltr" placeholder="أدخل مفتاح الـ API هنا...">
+                </div>
+
+                <div id="openaiFields" class="hidden space-y-4 border-t border-slate-100 pt-4 mt-2">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">رابط الـ API (Base URL):</label>
+                        <input type="url" id="aiBaseUrl" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-left" dir="ltr" placeholder="https://api.openai.com/v1">
+                        <p class="text-xs text-slate-500 mt-1">أمثلة: <code class="bg-slate-100 px-1 rounded">https://api.groq.com/openai/v1</code> لـ Groq | <code class="bg-slate-100 px-1 rounded">http://localhost:1234/v1</code> لـ LM Studio</p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">اسم النموذج (Model Name):</label>
+                        <input type="text" id="aiModelName" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-left" dir="ltr" placeholder="gpt-4o-mini">
+                    </div>
+                </div>
+
+                <div id="geminiFields" class="space-y-4 border-t border-slate-100 pt-4 mt-2">
+                     <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">اسم النموذج (Model Name):</label>
+                        <input type="text" id="geminiModelName" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-left" dir="ltr" placeholder="gemini-1.5-flash" value="gemini-1.5-flash">
+                    </div>
+                </div>
+
+            </div>
+            <div class="bg-slate-50 border-t border-slate-200 p-4 flex justify-end gap-3">
+                <button onclick="closeAiSettings()" class="px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-200 transition font-bold">إلغاء</button>
+                <button onclick="saveAiSettings()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg transition font-bold shadow-md flex items-center gap-2">
+                    <i class="fas fa-save"></i> حفظ الإعدادات
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <script>
+        // --- State Management ---
+        let appData = {
+            id: "", projectName: "مشروع جديد",
+            businessIdea: "", businessUrl: "",
+            products: "", audience: "", painpoints: "",
+            adviceImportant: "", adviceMedium: "", adviceOptional: "",
+            keywords: []
+        };
+        let allProjects = [];
+
+        let aiConfig = {
+            provider: 'gemini',
+            apiKey: '',
+            baseUrl: 'https://api.openai.com/v1',
+            modelName: 'gemini-1.5-flash'
+        };
+
+        // --- Initialization ---
+        window.onload = () => {
+            loadAiConfig();
+            initProjects();
+        };
+
+        // --- Project Management System ---
+        function initProjects() {
+            const savedProjects = localStorage.getItem('seo_projects_v2');
+            if (savedProjects) {
+                allProjects = JSON.parse(savedProjects);
+            }
+            
+            const lastProjectId = localStorage.getItem('seo_last_project_id');
+            if (lastProjectId && allProjects.some(p => p.id === lastProjectId)) {
+                loadProject(lastProjectId);
+            } else if (allProjects.length > 0) {
+                loadProject(allProjects[0].id);
+            } else {
+                createNewProject("المشروع الأول");
+            }
+        }
+
+        function createNewProject(defaultName = null) {
+            const projectName = prompt("أدخل اسم المشروع الجديد:", defaultName || "مشروع جديد " + (allProjects.length + 1));
+            if (!projectName) return;
+
+            const newProject = {
+                id: Date.now().toString(),
+                projectName: projectName,
+                businessIdea: "", businessUrl: "",
+                products: "", audience: "", painpoints: "",
+                adviceImportant: "", adviceMedium: "", adviceOptional: "",
+                keywords: [{ topic: "", keyword: "", intent: "Informational", type: "", url: "/" }]
+            };
+
+            allProjects.push(newProject);
+            saveProjectsList();
+            loadProject(newProject.id);
+            closeProjectsModal();
+            showToast('تم إنشاء مساحة عمل جديدة بنجاح');
+        }
+
+        function saveProjectsList() {
+            localStorage.setItem('seo_projects_v2', JSON.stringify(allProjects));
+        }
+
+        function loadProject(id) {
+            const project = allProjects.find(p => p.id === id);
+            if (!project) return;
+
+            appData = JSON.parse(JSON.stringify(project)); // Deep copy
+            localStorage.setItem('seo_last_project_id', id);
+            
+            // Update UI
+            document.getElementById('currentProjectName').textContent = appData.projectName;
+            document.getElementById('currentProjectName').classList.remove('hidden');
+            
+            document.getElementById('businessIdea').value = appData.businessIdea || '';
+            document.getElementById('businessUrl').value = appData.businessUrl || '';
+            document.getElementById('products').value = appData.products || '';
+            document.getElementById('audience').value = appData.audience || '';
+            document.getElementById('painpoints').value = appData.painpoints || '';
+            document.getElementById('adviceImportant').value = appData.adviceImportant || '';
+            document.getElementById('adviceMedium').value = appData.adviceMedium || '';
+            document.getElementById('adviceOptional').value = appData.adviceOptional || '';
+            
+            const tbody = document.getElementById('keywordTableBody');
+            tbody.innerHTML = '';
+            if(appData.keywords && appData.keywords.length > 0) {
+                [...appData.keywords].reverse().forEach(kw => addKeywordRow(kw));
+            } else {
+                addKeywordRow({ topic: "", keyword: "", intent: "Informational", type: "", url: "/" });
+            }
+        }
+
+        function deleteProject(id, event) {
+            event.stopPropagation();
+            if(confirm('هل أنت متأكد من حذف هذا المشروع نهائياً؟ لا يمكن التراجع عن هذا الإجراء!')) {
+                allProjects = allProjects.filter(p => p.id !== id);
+                saveProjectsList();
+                if(appData.id === id) {
+                    if(allProjects.length > 0) loadProject(allProjects[0].id);
+                    else createNewProject("مشروع جديد");
+                }
+                renderProjectsList();
+                showToast('تم حذف المشروع للأبد');
+            }
+        }
+
+        function openProjectsModal() {
+            renderProjectsList();
+            document.getElementById('projectsModal').classList.remove('hidden');
+        }
+
+        function closeProjectsModal() {
+            document.getElementById('projectsModal').classList.add('hidden');
+        }
+
+        function renderProjectsList() {
+            const list = document.getElementById('projectsList');
+            list.innerHTML = '';
+            
+            if(allProjects.length === 0) {
+                list.innerHTML = '<p class="text-slate-400 col-span-2 text-center py-8">لا توجد مشاريع محفوظة بعد.</p>';
+                return;
+            }
+
+            allProjects.forEach(proj => {
+                const isActive = proj.id === appData.id;
+                const card = document.createElement('div');
+                card.className = `p-4 rounded-xl border ${isActive ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-100' : 'border-slate-200 bg-white hover:border-blue-300 hover:shadow-md'} cursor-pointer transition-all duration-200 flex justify-between items-center group`;
+                card.onclick = () => { loadProject(proj.id); closeProjectsModal(); showToast(`تم فتح: ${proj.projectName}`); };
+                
+                card.innerHTML = `
+                    <div>
+                        <h4 class="font-bold text-slate-800 flex items-center gap-2 text-base">
+                            <i class="fas fa-folder text-${isActive ? 'blue' : 'slate'}-400"></i> ${proj.projectName}
+                        </h4>
+                        <p class="text-xs text-slate-500 mt-2 font-semibold">
+                            <i class="fas fa-key text-slate-400"></i> ${proj.keywords ? proj.keywords.length : 0} كلمات مستهدفة
+                        </p>
+                    </div>
+                    <button onclick="deleteProject('${proj.id}', event)" class="text-slate-300 hover:text-rose-600 transition p-2 rounded-full hover:bg-rose-50 ${isActive ? '' : 'opacity-0 group-hover:opacity-100'}" title="حذف المشروع">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        // --- AI Configuration Management ---
+        function loadAiConfig() {
+            const saved = localStorage.getItem('seo_ai_config');
+            if (saved) {
+                aiConfig = JSON.parse(saved);
+            }
+        }
+
+        function openAiSettings() {
+            document.getElementById('aiProvider').value = aiConfig.provider;
+            document.getElementById('aiApiKey').value = aiConfig.apiKey;
+            
+            if (aiConfig.provider === 'openai') {
+                document.getElementById('aiBaseUrl').value = aiConfig.baseUrl;
+                document.getElementById('aiModelName').value = aiConfig.modelName;
+            } else {
+                document.getElementById('geminiModelName').value = aiConfig.modelName || 'gemini-1.5-flash';
+            }
+            
+            toggleAiFields();
+            document.getElementById('aiSettingsModal').classList.remove('hidden');
+        }
+
+        function closeAiSettings() {
+            document.getElementById('aiSettingsModal').classList.add('hidden');
+        }
+
+        function toggleAiFields() {
+            const provider = document.getElementById('aiProvider').value;
+            if (provider === 'openai') {
+                document.getElementById('openaiFields').classList.remove('hidden');
+                document.getElementById('geminiFields').classList.add('hidden');
+            } else {
+                document.getElementById('openaiFields').classList.add('hidden');
+                document.getElementById('geminiFields').classList.remove('hidden');
+            }
+        }
+
+        function saveAiSettings() {
+            aiConfig.provider = document.getElementById('aiProvider').value;
+            aiConfig.apiKey = document.getElementById('aiApiKey').value.trim();
+            
+            if (aiConfig.provider === 'openai') {
+                aiConfig.baseUrl = document.getElementById('aiBaseUrl').value.trim() || 'https://api.openai.com/v1';
+                aiConfig.modelName = document.getElementById('aiModelName').value.trim() || 'gpt-4o-mini';
+            } else {
+                aiConfig.modelName = document.getElementById('geminiModelName').value.trim() || 'gemini-1.5-flash';
+            }
+
+            localStorage.setItem('seo_ai_config', JSON.stringify(aiConfig));
+            closeAiSettings();
+            showToast('تم حفظ إعدادات الذكاء الاصطناعي بنجاح');
+        }
+
+        // --- UI Interactions ---
+        function switchTab(evt, tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('border-blue-600', 'text-blue-600', 'font-bold');
+                btn.classList.add('border-transparent', 'text-slate-500');
+            });
+            document.getElementById(tabId).classList.add('active');
+            evt.currentTarget.classList.remove('border-transparent', 'text-slate-500');
+            evt.currentTarget.classList.add('border-blue-600', 'text-blue-600', 'font-bold');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgColor = type === 'success' ? 'bg-emerald-600' : (type === 'error' ? 'bg-rose-600' : 'bg-slate-800');
+            const icon = type === 'success' ? 'fa-check-circle' : (type === 'error' ? 'fa-exclamation-triangle' : 'fa-info-circle');
+            
+            toast.className = `${bgColor} text-white px-4 py-3 rounded-lg shadow-lg flex items-center gap-3 transition-all duration-300 transform translate-x-full`;
+            toast.innerHTML = `<i class="fas ${icon}"></i> <span class="font-medium text-sm">${message}</span>`;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => toast.classList.remove('translate-x-full'), 10);
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // --- Keyword Table Management ---
+        function addKeywordRow(data = { topic: "", keyword: "", intent: "Informational", type: "", url: "/" }) {
+            const tbody = document.getElementById('keywordTableBody');
+            const tr = document.createElement('tr');
+            tr.className = "hover:bg-slate-50 transition group";
+            tr.innerHTML = `
+                <td class="p-2 align-top"><input type="text" class="w-full p-2 border border-slate-200 rounded bg-transparent focus:bg-white focus:ring-1 focus:ring-blue-500 outline-none text-sm" value="${data.topic}" placeholder="Topic (e.g. SEO)"></td>
+                <td class="p-2 align-top"><input type="text" class="w-full p-2 border border-slate-200 rounded bg-transparent focus:bg-white focus:ring-1 focus:ring-blue-500 outline-none text-sm" value="${data.keyword}" placeholder="Target Keyword"></td>
+                <td class="p-2 align-top">
+                    <select class="w-full p-2 border border-slate-200 rounded bg-transparent focus:bg-white focus:ring-1 focus:ring-blue-500 outline-none text-sm">
+                        <option value="Informational" ${data.intent === 'Informational' ? 'selected' : ''}>Informational (معلوماتي)</option>
+                        <option value="Commercial" ${data.intent === 'Commercial' ? 'selected' : ''}>Commercial (مقارنة/بحث)</option>
+                        <option value="Transactional" ${data.intent === 'Transactional' ? 'selected' : ''}>Transactional (شراء/خدمة)</option>
+                    </select>
+                </td>
+                <td class="p-2 align-top"><input type="text" class="w-full p-2 border border-slate-200 rounded bg-transparent focus:bg-white focus:ring-1 focus:ring-blue-500 outline-none text-sm" value="${data.type}" placeholder="Pillar, Service Page..."></td>
+                <td class="p-2 align-top"><input type="text" class="w-full p-2 border border-slate-200 rounded bg-transparent focus:bg-white focus:ring-1 focus:ring-blue-500 outline-none text-sm text-left" dir="ltr" value="${data.url}" placeholder="/url-path"></td>
+                <td class="p-2 text-center align-middle">
+                    <button onclick="this.closest('tr').remove()" class="text-slate-300 hover:text-rose-500 transition opacity-0 group-hover:opacity-100 p-2"><i class="fas fa-trash"></i></button>
+                </td>
+            `;
+            if(tbody.firstChild) tbody.insertBefore(tr, tbody.firstChild);
+            else tbody.appendChild(tr);
+        }
+
+        function syncDataFromUI() {
+            appData.businessIdea = document.getElementById('businessIdea').value;
+            appData.businessUrl = document.getElementById('businessUrl').value;
+            appData.products = document.getElementById('products').value;
+            appData.audience = document.getElementById('audience').value;
+            appData.painpoints = document.getElementById('painpoints').value;
+            appData.adviceImportant = document.getElementById('adviceImportant').value;
+            appData.adviceMedium = document.getElementById('adviceMedium').value;
+            appData.adviceOptional = document.getElementById('adviceOptional').value;
+            
+            const rows = document.querySelectorAll('#keywordTableBody tr');
+            appData.keywords = [];
+            rows.forEach(row => {
+                const inputs = row.querySelectorAll('input, select');
+                if(inputs.length >= 5) {
+                    appData.keywords.push({
+                        topic: inputs[0].value, keyword: inputs[1].value,
+                        intent: inputs[2].value, type: inputs[3].value, url: inputs[4].value
+                    });
+                }
+            });
+        }
+
+        function saveLocal() {
+            syncDataFromUI();
+            
+            // Update in allProjects array
+            const index = allProjects.findIndex(p => p.id === appData.id);
+            if (index !== -1) {
+                allProjects[index] = JSON.parse(JSON.stringify(appData));
+                saveProjectsList();
+                showToast('تم حفظ المشروع بنجاح 🚀');
+            } else {
+                showToast('حدث خطأ أثناء الحفظ', 'error');
+            }
+        }
+
+        // --- Export & Download Systems ---
+        function downloadFile(filename, content, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function exportCSV() {
+            syncDataFromUI();
+            if (appData.keywords.length === 0) {
+                showToast('لا يوجد كلمات لتصديرها', 'error');
+                return;
+            }
+            
+            // Adding BOM for Arabic characters support in Excel
+            const bom = "\uFEFF";
+            let csvContent = bom + "Topic/Cluster,Target Keyword,Search Intent,Content Type,Target URL\n";
+            
+            appData.keywords.forEach(kw => {
+                const row = [kw.topic, kw.keyword, kw.intent, kw.type, kw.url]
+                    .map(field => `"${(field || '').replace(/"/g, '""')}"`)
+                    .join(',');
+                csvContent += row + "\n";
+            });
+            
+            downloadFile(`SEO_Keywords_${appData.projectName}.csv`, csvContent, 'text/csv;charset=utf-8;');
+            showToast('تم تصدير الجدول بصيغة CSV بنجاح');
+        }
+
+        function exportMarkdown() {
+            syncDataFromUI();
+            
+            let md = `# تقرير استراتيجية محتوى SEO\n`;
+            md += `**اسم المشروع:** ${appData.projectName}\n\n---\n\n`;
+            
+            md += `## 1. تحليل المشروع والجمهور (Business Analysis)\n\n`;
+            md += `- **فكرة المشروع:** ${appData.businessIdea || 'غير محدد'}\n`;
+            if (appData.businessUrl) md += `- **الرابط:** ${appData.businessUrl}\n`;
+            md += `\n### 📦 المنتجات / الخدمات الأساسية\n${appData.products || 'لم يتم التحديد'}\n\n`;
+            md += `### 👥 الجمهور المستهدف\n${appData.audience || 'لم يتم التحديد'}\n\n`;
+            md += `### 💔 نقاط الألم والمشاكل (Pain Points)\n${appData.painpoints || 'لم يتم التحديد'}\n\n`;
+            
+            md += `---\n\n## 2. استراتيجيات وتوصيات (SEO Strategies)\n\n`;
+            md += `### 🔴 نصائح حتمية للمشروع (أولوية قصوى)\n${appData.adviceImportant || 'لا توجد'}\n\n`;
+            md += `### 🟠 استراتيجية متوسطة الأهمية\n${appData.adviceMedium || 'لا توجد'}\n\n`;
+            md += `### 🔵 أفكار إضافية للتميز\n${appData.adviceOptional || 'لا توجد'}\n\n`;
+            
+            md += `---\n\n## 3. خريطة الكلمات المفتاحية (Keyword Mapping)\n\n`;
+            md += `| الموضوع (Topic) | الكلمة المستهدفة (Keyword) | نية البحث (Intent) | نوع المحتوى (Content Type) | الرابط (URL) |\n`;
+            md += `|---|---|---|---|---|\n`;
+            
+            if(appData.keywords.length > 0) {
+                appData.keywords.forEach(kw => {
+                    md += `| ${kw.topic} | ${kw.keyword} | ${kw.intent} | ${kw.type} | ${kw.url} |\n`;
+                });
+            } else {
+                md += `| - | - | - | - | - |\n`;
+            }
+            
+            downloadFile(`SEO_Strategy_${appData.projectName}.md`, md, 'text/markdown;charset=utf-8;');
+            showToast('تم تصدير التقرير بصيغة Markdown بنجاح');
+        }
+
+        // --- Universal AI Integration ---
+        async function fetchAI(promptText, systemText, schema) {
+            if (!aiConfig.apiKey && aiConfig.baseUrl !== 'http://localhost:1234/v1') {
+                showToast('تنبيه: يرجى إعداد مفتاح الـ API من "إعدادات الذكاء الاصطناعي" أولاً!', 'error');
+                openAiSettings();
+                throw new Error("Missing API Key");
+            }
+
+            if (aiConfig.provider === 'gemini') {
+                return await fetchGemini(promptText, systemText, schema, aiConfig);
+            } else if (aiConfig.provider === 'openai') {
+                return await fetchOpenAICompatible(promptText, systemText, schema, aiConfig);
+            }
+        }
+
+        async function fetchGemini(promptText, systemText, schema, config) {
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${config.modelName}:generateContent?key=${config.apiKey}`;
+            
+            const payload = {
+                contents: [{ parts: [{ text: promptText }] }],
+                systemInstruction: { parts: [{ text: systemText }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: schema
+                }
+            };
+
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                const errText = await response.text();
+                showToast(`خطأ من Gemini. راجع الكونسول لمزيد من التفاصيل.`, 'error');
+                throw new Error(`API Error: ${response.status} - ${errText}`);
+            }
+
+            const result = await response.json();
+            if (result.candidates && result.candidates.length > 0 && result.candidates[0].content.parts.length > 0) {
+                return JSON.parse(result.candidates[0].content.parts[0].text);
+            }
+            throw new Error("Invalid response format from Gemini");
+        }
+
+        async function fetchOpenAICompatible(promptText, systemText, schema, config) {
+            let baseUrl = config.baseUrl;
+            if (baseUrl.endsWith('/')) baseUrl = baseUrl.slice(0, -1);
+            if (!baseUrl.endsWith('/chat/completions')) baseUrl += '/chat/completions';
+
+            // إجبار النماذج الأخرى على إرجاع JSON متوافق مع الهيكل المطلوب
+            const jsonInstruction = `\n\nIMPORTANT: You MUST respond ONLY with a raw JSON object/array. Do not add markdown like \`\`\`json. The JSON must exactly match this structure:\n${JSON.stringify(schema)}`;
+            
+            const payload = {
+                model: config.modelName,
+                messages: [
+                    { role: "system", content: systemText + jsonInstruction },
+                    { role: "user", content: promptText }
+                ],
+                response_format: { type: "json_object" },
+                temperature: 0.7
+            };
+
+            const headers = { 'Content-Type': 'application/json' };
+            if (config.apiKey) {
+                headers['Authorization'] = `Bearer ${config.apiKey}`;
+            }
+
+            const response = await fetch(baseUrl, {
+                method: 'POST',
+                headers: headers,
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                const errText = await response.text();
+                showToast(`خطأ في الـ API. راجع الكونسول لمزيد من التفاصيل.`, 'error');
+                throw new Error(`API Error: ${response.status} - ${errText}`);
+            }
+
+            const result = await response.json();
+            if (result.choices && result.choices.length > 0 && result.choices[0].message.content) {
+                let jsonString = result.choices[0].message.content.trim();
+                // تنظيف الرد من علامات الماركداون في حال أضافها النموذج
+                if (jsonString.startsWith('```json')) jsonString = jsonString.slice(7);
+                if (jsonString.startsWith('```')) jsonString = jsonString.slice(3);
+                if (jsonString.endsWith('```')) jsonString = jsonString.slice(0, -3);
+                
+                return JSON.parse(jsonString.trim());
+            }
+            throw new Error("Invalid response format from OpenAI API");
+        }
+
+        async function analyzeWithAI() {
+            const idea = document.getElementById('businessIdea').value.trim();
+            const url = document.getElementById('businessUrl').value.trim();
+            
+            if (!idea && !url) {
+                showToast('الرجاء إدخال فكرة المشروع أو رابط الموقع على الأقل', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btn-analyze');
+            const originalContent = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري تحليل البزنس...';
+            btn.disabled = true;
+            btn.classList.add('opacity-75', 'cursor-not-allowed');
+
+            const systemPrompt = "أنت خبير SEO وتسويق رقمي واستراتيجي محتوى. مهمتك تحليل المشاريع بدقة واستخراج تفاصيلها الأساسية.";
+            const userPrompt = `قم بتحليل المشروع التالي:\nالفكرة/النشاط: ${idea}\nرابط الموقع: ${url}\n\nاستخرج المنتجات، الجمهور، ومشاكلهم. ثم قدم نصائح SEO مقسمة إلى: مهمة جدا، متوسطة، واختيارية. باللغة العربية.`;
+            
+            const schema = {
+                type: "OBJECT",
+                properties: {
+                    products: { type: "STRING", description: "تفصيل للمنتجات أو الخدمات الأساسية" },
+                    audience: { type: "STRING", description: "وصف دقيق للجمهور المستهدف" },
+                    painpoints: { type: "STRING", description: "أبرز المشاكل والأسئلة (Pain points)" },
+                    adviceImportant: { type: "STRING", description: "نصائح SEO حرجة واستراتيجية لا غنى عنها" },
+                    adviceMedium: { type: "STRING", description: "نصائح متوسطة لزيادة الفعالية" },
+                    adviceOptional: { type: "STRING", description: "أفكار للتميز عن المنافسين" }
+                }
+            };
+
+            try {
+                const data = await fetchAI(userPrompt, systemPrompt, schema);
+                
+                document.getElementById('products').value = data.products || '';
+                document.getElementById('audience').value = data.audience || '';
+                document.getElementById('painpoints').value = data.painpoints || '';
+                document.getElementById('adviceImportant').value = data.adviceImportant || '';
+                document.getElementById('adviceMedium').value = data.adviceMedium || '';
+                document.getElementById('adviceOptional').value = data.adviceOptional || '';
+                
+                showToast('تم التحليل بنجاح! راجع النتائج.');
+                saveLocal();
+            } catch (error) {
+                console.error(error);
+                // Toast already shown in fetchGemini if API error
+            } finally {
+                btn.innerHTML = originalContent;
+                btn.disabled = false;
+                btn.classList.remove('opacity-75', 'cursor-not-allowed');
+            }
+        }
+
+        async function generateKeywordsAI() {
+            syncDataFromUI(); 
+            const topic = document.getElementById('aiKeywordTopic').value.trim();
+            
+            if (!topic) {
+                showToast('الرجاء إدخال الموضوع المراد توليد الكلمات له', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btn-generate-kw');
+            const originalContent = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري التوليد...';
+            btn.disabled = true;
+            btn.classList.add('opacity-75', 'cursor-not-allowed');
+
+            const systemPrompt = "أنت خبير SEO مخضرم متخصص في Keyword Research و Content Mapping. لا تعطي كلمات عشوائية بل اختر كلمات لها قيمة تجارية ونية بحث واضحة.";
+            
+            let context = `السياق العام للمشروع:\n`;
+            if (appData.businessIdea) context += `- المجال: ${appData.businessIdea}\n`;
+            if (appData.products) context += `- المنتجات: ${appData.products}\n`;
+            if (appData.audience) context += `- الجمهور: ${appData.audience}\n`;
+            
+            const userPrompt = `${context}\nبناءً على السياق السابق، قم بتوليد خريطة كلمات (5 كلمات مفتاحية ممتازة ومتنوعة النية) للموضوع التالي: "${topic}".\nتأكد من تحديد نية البحث (Informational أو Commercial أو Transactional)، ونوع الصفحة المقترح، ورابط URL قصير ومناسب (باللغة الإنجليزية للرابط). الكلمة المفتاحية تكون غالبا باللغة العربية.`;
+            
+            const schema = {
+                type: "ARRAY",
+                items: {
+                    type: "OBJECT",
+                    properties: {
+                        topic: { type: "STRING", description: "الموضوع الرئيسي (Topic Cluster)" },
+                        keyword: { type: "STRING", description: "الكلمة المفتاحية المستهدفة (Target Keyword)" },
+                        intent: { type: "STRING", description: "نية البحث (Informational, Commercial, Transactional)" },
+                        type: { type: "STRING", description: "نوع المحتوى (Pillar Page, Blog Post, Service Page, Tool, etc)" },
+                        url: { type: "STRING", description: "الرابط المستهدف (مثال: /service-name)" }
+                    }
+                }
+            };
+
+            try {
+                const keywords = await fetchAI(userPrompt, systemPrompt, schema);
+                if (keywords && keywords.length > 0) {
+                    keywords.reverse().forEach(kw => {
+                        let safeIntent = "Informational";
+                        if(kw.intent && kw.intent.toLowerCase().includes("commer")) safeIntent = "Commercial";
+                        if(kw.intent && kw.intent.toLowerCase().includes("trans")) safeIntent = "Transactional";
+                        
+                        addKeywordRow({
+                            topic: kw.topic || topic,
+                            keyword: kw.keyword || '',
+                            intent: safeIntent,
+                            type: kw.type || '',
+                            url: (kw.url && kw.url.startsWith('/')) ? kw.url : `/${kw.url || ''}`
+                        });
+                    });
+                    showToast('تمت إضافة الكلمات للخريطة بنجاح!');
+                    saveLocal(); 
+                    document.getElementById('aiKeywordTopic').value = ''; 
+                }
+            } catch (error) {
+                console.error(error);
+            } finally {
+                btn.innerHTML = originalContent;
+                btn.disabled = false;
+                btn.classList.remove('opacity-75', 'cursor-not-allowed');
+            }
+        }
+    </script>
+</body>
+</html>

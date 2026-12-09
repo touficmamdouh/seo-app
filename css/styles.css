@@ -1,0 +1,81 @@
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
+        
+        body { 
+            font-family: 'Cairo', sans-serif; 
+            background-color: #f8fafc; 
+            color: #1e293b;
+        }
+        
+        .tab-content { 
+            display: none; 
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        .tab-content.active { display: block; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .glass-panel { 
+            background: rgba(255, 255, 255, 0.95); 
+            backdrop-filter: blur(10px); 
+        }
+
+        #toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+    
+
+/* Phase 1 additions */
+thead th { position: sticky; top: 0; z-index: 1; }
+dialog::backdrop { background: rgba(15,23,42,.6); }
+dialog:modal { overscroll-behavior: contain; }
+dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
+
+@media (hover: none) {
+  [data-delete-row].opacity-0 { opacity: 1; }
+}
+
+/* Display & reading tools (Phase: dark mode + accessibility) */
+:root { color-scheme: light dark; }
+html.dark { color-scheme: dark; }
+html.dark body { background-color: #0f172a; color: #e2e8f0; }
+html.dark .glass-panel { background: rgba(15, 23, 42, 0.95); }
+html.dark ::-webkit-scrollbar-track { background: #1e293b; }
+html.dark ::-webkit-scrollbar-thumb { background: #475569; }
+html.dark ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+html.high-contrast body { color: #0f172a; }
+html.dark.high-contrast body { color: #f8fafc; }
+html.high-contrast .border-slate-200,
+html.high-contrast .border-slate-300 { border-color: #64748b; }
+html.dark.high-contrast .border-slate-200,
+html.dark.high-contrast .border-slate-300 { border-color: #94a3b8; }
+html.high-contrast .text-slate-500 { color: #334155; }
+html.dark.high-contrast .text-slate-500 { color: #cbd5e1; }
+
+:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+
+/* Reduced motion: disable the app's own animations only, keep color feedback transitions. */
+html.reduce-motion .tab-content,
+html.reduce-motion .fa-spin { animation: none !important; }
+html.reduce-motion * {
+  transition-property: opacity, background-color, border-color, color, fill, stroke !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab-content, .fa-spin { animation: none !important; }
+  * { transition-property: opacity, background-color, border-color, color, fill, stroke !important; }
+}
