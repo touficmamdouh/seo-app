@@ -15,8 +15,8 @@
 | `index.html` | البنية والتبويبات والنوافذ والجدول (عناوينه) — بلا منطق |
 | `css/styles.css` | تنسيقات خاصة: الجسم، اللوحات، الوضع الداكن، التباين، تقليل الحركة، إطار التركيز |
 | `js/state.js` | نموذج البيانات النقي: ثوابت القيم والتسميات العربية، `normalizeProject/Keyword`، `createEmptyProject` |
-| `js/storage.js` | طبقة التخزين الوحيدة: `localStorage` خلف واجهة `createLocalStorageAdapter()` |
-| `js/store.js` | الحالة الحية المشتركة (`store.allProjects/appData/aiConfig/adapter`) + الحفظ والحفظ التلقائي ومزامنة حقول النص |
+| `js/storage.js` | طبقة التخزين: `localStorage` للإعدادات الصغيرة، وIndexedDB (`seo-app-db`) للمشاريع عبر `createProjectsAdapter()` مع رجوع تلقائي |
+| `js/store.js` | الحالة الحية المشتركة (`store.allProjects/appData/aiConfig/adapter/projects`) + الحفظ والحفظ التلقائي ومزامنة حقول النص |
 | `js/keywords.js` | منطق نقي: تطبيع النصوص وهوية التكرار والبحث/الفلترة |
 | `js/keywordsTable.js` | جدول الكلمات في DOM: بناء الصفوف ومزامنتها وعرضها والفلترة والإدراج ومنع التكرار |
 | `js/projects.js` | بطاقات قائمة المشاريع في DOM (بناء آمن بـ `textContent`) |
@@ -30,7 +30,7 @@
 ملاحظة تنفيذية: كل وحدة تحتاج `$` تعرّفها بنفسها (`const $ = ...`) — غيابها كان سبب عطل صامت في `aiActions.js` بعد تقسيم `app.js`.
 
 ## ثوابت لا تتغير بصمت
-- **مفاتيح التخزين:** `seo_projects_v2` و`seo_last_project_id` و`seo_ai_config` و`seo_display_settings`. أي تغيير شكل يجب أن يمر بـ `normalize*` مع ترحيل متوافق بالمفاتيح نفسها (البيانات الحالية للمستخدم في متصفحه على أصل `seoapp.test`).
+- **مفاتيح التخزين:** المشاريع في IndexedDB (`seo-app-db`/`kv`/`projects`) مع ترحيل مرة واحدة من `seo_projects_v2` عند غيابها فيه (يُحذف المفتاح القديم بعد قراءة عائدة ناجحة فقط، وبيانات IndexedDB حاكمة بعد ذلك)؛ و`seo_last_project_id` و`seo_ai_config` و`seo_display_settings` في `localStorage`. محوّل المشاريع بواجهة متزامنة من ذاكرة مؤقتة خلف `ready` — بدء التشغيل ينتظرها في `initProjects`. أي تغيير شكل يجب أن يمر بـ `normalize*` مع ترحيل متوافق (البيانات الحالية للمستخدم في متصفحه على أصل `seoapp.test`).
 - **عقد صف الجدول:** ترتيب عناصر التحكم في كل صف كما هو في `syncKeywordsFromUI`: `topic, keyword, intent, status, priority, volume, difficulty, type, url, notes`. تغيير الترتيب أو العدد يكسر المزامنة مع كل البيانات المحفوظة.
 - **منع التكرار عند حدود الإدخال فقط** (`insertKeywords` والاستيراد ونتائج الذكاء الاصطناعي): الهوية كلمة مُطبّعة + رابط مُطبّع. الحفظ التلقائي والتحميل لا يحذفان أي تكرار موجود أبدًا.
 - **عرض النصوص:** نصوص المستخدم والذكاء الاصطناعي تُبنى بـ `textContent` و`createElement` وقيم الخصائص فقط؛ `innerHTML` لنصوص ثابتة من الكود نفسه فقط (مثل استعادة محتوى الزر).

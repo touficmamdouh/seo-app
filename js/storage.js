@@ -62,3 +62,157 @@ export function createLocalStorageAdapter() {
     },
   };
 }
+
+// --- Projects adapter: IndexedDB primary, localStorage fallback -----------------
+export const IDB_DB_NAME = 'seo-app-db';
+export const IDB_VERSION = 1;
+export const IDB_STORE = 'kv';
+const IDB_PROJECTS_KEY = 'projects';
+const IDB_OPEN_TIMEOUT_MS = 5000;
+
+function parseProjectsRaw(raw) {
+  if (raw == null) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.map(normalizeProject) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function resolveMigration(idbRaw, lsRaw) {
+  if (idbRaw != null) return { action: 'use-idb', projects: parseProjectsRaw(idbRaw) ?? [] };
+  if (lsRaw != null) return { action: 'migrate', projects: parseProjectsRaw(lsRaw) ?? [] };
+  return { action: 'empty', projects: [] };
+}
+
+function createLocalStorageProjectsAdapter() {
+  const ls = createLocalStorageAdapter();
+  return {
+    ready: Promise.resolve(),
+    loadProjects: () => ls.loadProjects(),
+    saveProjects: (list) => ls.saveProjects(list),
+    flush: () => Promise.resolve(),
+  };
+}
+
+function idbOpen() {
+  return new Promise((resolve, reject) => {
+    let done = false;
+    const timer = setTimeout(() => {
+      if (!done) { done = true; reject(new Error('IndexedDB open timeout')); }
+    }, IDB_OPEN_TIMEOUT_MS);
+    const settle = (fn, value) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      fn(value);
+    };
+    let req;
+    try {
+      req = indexedDB.open(IDB_DB_NAME, IDB_VERSION);
+    } catch (e) {
+      settle(reject, e);
+      return;
+    }
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+    };
+    req.onsuccess = () => settle(resolve, req.result);
+    req.onerror = () => settle(reject, req.error || new Error('IndexedDB open failed'));
+    req.onblocked = () => settle(reject, new Error('IndexedDB open blocked'));
+  });
+}
+
+function idbGet(db, key) {
+  return new Promise((resolve, reject) => {
+    const req = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(key);
+    req.onsuccess = () => resolve(req.result ?? null);
+    req.onerror = () => reject(req.error || new Error('IndexedDB read failed'));
+  });
+}
+
+function idbPut(db, key, value) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(IDB_STORE, 'readwrite');
+    tx.objectStore(IDB_STORE).put(value, key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error('IndexedDB write failed'));
+    tx.onabort = () => reject(tx.error || new Error('IndexedDB write aborted'));
+  });
+}
+
+export function createIndexedDBProjectsAdapter({ onError } = {}) {
+  let cache = [];
+  let db = null;
+  let writeChain = Promise.resolve();
+
+  const reportError = (err) => {
+    try { onError?.(err); } catch { /* error reporting must never break storage */ }
+  };
+
+  async function init() {
+    let lsRaw = null;
+    try { lsRaw = localStorage.getItem(PROJECTS_KEY); } catch { lsRaw = null; }
+    try {
+      db = await idbOpen();
+      const idbRaw = await idbGet(db, IDB_PROJECTS_KEY);
+      const res = resolveMigration(idbRaw, lsRaw);
+      cache = res.projects;
+      if (res.action === 'migrate') {
+        await idbPut(db, IDB_PROJECTS_KEY, JSON.stringify(cache));
+        const verify = await idbGet(db, IDB_PROJECTS_KEY);
+        if (verify != null) {
+          try { localStorage.removeItem(PROJECTS_KEY); } catch { /* IDB copy is authoritative now */ }
+        }
+      }
+    } catch {
+      // Any IndexedDB failure (unsupported, private mode, blocked) falls back
+      // to the previous localStorage behavior so the app never stops for storage.
+      db = null;
+      cache = resolveMigration(null, lsRaw).projects;
+    }
+  }
+
+  function scheduleWrite(snapshot) {
+    if (db) {
+      writeChain = writeChain
+        .catch(() => {})
+        .then(() => idbPut(db, IDB_PROJECTS_KEY, snapshot))
+        .catch((err) => reportError(err));
+    } else {
+      try {
+        localStorage.setItem(PROJECTS_KEY, snapshot);
+      } catch (err) {
+        reportError(err);
+      }
+    }
+  }
+
+  const adapter = {
+    ready: null,
+    loadProjects() {
+      return JSON.parse(JSON.stringify(cache));
+    },
+    saveProjects(list) {
+      try {
+        cache = JSON.parse(JSON.stringify(list ?? []));
+      } catch {
+        return false;
+      }
+      scheduleWrite(JSON.stringify(cache));
+      return true;
+    },
+    flush() {
+      return writeChain;
+    },
+  };
+  adapter.ready = init();
+  return adapter;
+}
+
+export function createProjectsAdapter(options = {}) {
+  if (typeof indexedDB === 'undefined') return createLocalStorageProjectsAdapter();
+  return createIndexedDBProjectsAdapter(options);
+}

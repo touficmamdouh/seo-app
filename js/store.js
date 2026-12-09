@@ -1,7 +1,20 @@
-import { createLocalStorageAdapter } from './storage.js';
+import { createLocalStorageAdapter, createProjectsAdapter } from './storage.js';
 import { showToast, setSaveStatus } from './ui.js';
 
 export const adapter = createLocalStorageAdapter();
+
+// Projects live in IndexedDB (localStorage fallback inside the adapter);
+// small synchronous settings stay on the localStorage adapter above.
+const projectsAdapter = createProjectsAdapter({
+  onError: (err) => {
+    console.error(err);
+    showToast('تعذّر الحفظ في قاعدة البيانات المحلية. جرّب تصدير نسخة JSON احتياطية.', 'error');
+  },
+});
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => { void projectsAdapter.flush().catch(() => {}); });
+}
 
 export const TEXT_FIELDS = ['businessIdea', 'businessUrl', 'products', 'audience', 'painpoints', 'adviceImportant', 'adviceMedium', 'adviceOptional'];
 
@@ -10,6 +23,7 @@ export const TEXT_FIELDS = ['businessIdea', 'businessUrl', 'products', 'audience
 // loadProject reassignments stay visible everywhere.
 export const store = {
   adapter,
+  projects: projectsAdapter,
   allProjects: [],
   appData: null,
   aiConfig: adapter.loadAiConfig(),
@@ -26,7 +40,7 @@ export function persistCurrent(showErrorToast = false) {
   // every legitimate new project is pushed to allProjects before it is loaded.
   if (idx === -1) return false;
   store.allProjects[idx] = JSON.parse(JSON.stringify(store.appData));
-  const ok = adapter.saveProjects(store.allProjects);
+  const ok = store.projects.saveProjects(store.allProjects);
   if (!ok && showErrorToast) showToast('تعذّر الحفظ: مساحة التخزين المحلية ممتلئة أو غير متاحة', 'error');
   return ok;
 }

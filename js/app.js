@@ -9,12 +9,13 @@ import { initAiActions } from './aiActions.js';
 
 const $ = (id) => document.getElementById(id);
 // --- Projects --------------------------------------------------------------
-function initProjects() {
-  store.allProjects = store.adapter.loadProjects();
+async function initProjects() {
+  await store.projects.ready;
+  store.allProjects = store.projects.loadProjects();
   if (!store.allProjects.length) {
     const first = createEmptyProject('المشروع الأول');
     store.allProjects = [first];
-    store.adapter.saveProjects(store.allProjects);
+    store.projects.saveProjects(store.allProjects);
     loadProject(first.id);
     return;
   }
@@ -69,7 +70,7 @@ function createNewProject(defaultName, { promptUser = true } = {}) {
   if (store.appData) { syncTextFieldsFromUI(); persistCurrent(false); }
   const fresh = createEmptyProject(name);
   store.allProjects.push(fresh);
-  store.adapter.saveProjects(store.allProjects);
+  store.projects.saveProjects(store.allProjects);
   loadProject(fresh.id);
   closeModal('projectsModal');
   showToast('تم إنشاء مساحة عمل جديدة بنجاح');
@@ -81,7 +82,7 @@ function deleteProject(id) {
   if (!confirm(`هل أنت متأكد من حذف مشروع «${target.projectName}» نهائيًا؟ لا يمكن التراجع عن هذا الإجراء!`)) return;
   const wasActive = store.appData && store.appData.id === id;
   store.allProjects = store.allProjects.filter((p) => p.id !== id);
-  store.adapter.saveProjects(store.allProjects);
+  store.projects.saveProjects(store.allProjects);
   showToast('تم حذف المشروع للأبد');
   if (wasActive) {
     if (store.allProjects.length) loadProject(store.allProjects[0].id);
@@ -220,7 +221,7 @@ async function importJsonFile(file) {
     }
     parsed.projectName = name;
     store.allProjects.push(parsed);
-    store.adapter.saveProjects(store.allProjects);
+    store.projects.saveProjects(store.allProjects);
     loadProject(parsed.id);
     showToast(`تم استيراد المشروع «${name}» كمشروع جديد`);
   } catch (err) {
@@ -286,4 +287,4 @@ function bindEvents() {
 
 initDisplaySettings();
 bindEvents();
-initProjects();
+await initProjects();
