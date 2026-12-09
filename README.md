@@ -28,11 +28,11 @@ python3 -m http.server 8765
 `/home/t8/www/seoapp.test/`. بعد أي تعديل شغّل:
 
 ```bash
-rsync -a --delete \
-  --exclude archive --exclude docs --exclude tests \
-  --exclude seo-app.tar.gz --exclude .superpowers \
-  /home/t8/seo-app/ /home/t8/www/seoapp.test/
+./scripts/deploy.sh
 ```
+
+السكربت يزامن الملفات الثابتة (مستثنيًا الأرشيف والوثائق والاختبارات)
+ويتحقق أن النطاق يرد بـ HTTP 200، ويفشل بصوت عالٍ لو لم يرد.
 
 ## البيانات والحفظ
 
