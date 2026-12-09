@@ -94,6 +94,7 @@ AGENTS.md           دليل المعمارية للمطوّرين والذكا�
 ```bash
 cd /home/t8/seo-app
 node --test tests/
+node scripts/browser-check.mjs          # فحص متصفح شامل ضد seoapp.test
 ```
 
 ## ملاحظة للنشر العلني لاحقًا
