@@ -1,5 +1,5 @@
 import { createEmptyProject, normalizeProject } from './state.js';
-import { serializeKeywordsCsv, parseKeywordsCsv, exportProjectJson, parseProjectJson, downloadFile, buildMarkdownReport } from './export.js';
+import { serializeKeywordsCsv, serializeKeywordsXlsx, parseKeywordsCsv, exportProjectJson, parseProjectJson, downloadFile, buildMarkdownReport } from './export.js';
 import { renderProjectsList } from './projects.js';
 import { showToast, openModal, closeModal, initEscapeToCloseModals, setSaveStatus } from './ui.js';
 import { initDisplaySettings, bindDisplayPanel } from './display.js';
@@ -175,6 +175,13 @@ function syncAllFromUI() {
   syncKeywordsFromUI();
 }
 
+function exportXLSX() {
+  syncAllFromUI();
+  if (!store.appData.keywords.length) { showToast('لا يوجد كلمات لتصديرها', 'error'); return; }
+  downloadFile(`SEO_Keywords_${store.appData.projectName}.xlsx`, serializeKeywordsXlsx(store.appData.keywords), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  showToast('تم تصدير الجدول بصيغة Excel (XLSX) بنجاح');
+}
+
 function exportCSV() {
   syncAllFromUI();
   if (!store.appData.keywords.length) { showToast('لا يوجد كلمات لتصديرها', 'error'); return; }
@@ -252,6 +259,7 @@ function bindEvents() {
   $('btn-analyze-kw')?.addEventListener('click', analyzeSingleKeywordAI);
   $('btn-add-to-map')?.addEventListener('click', addAnalysisToMap);
 
+  $('btn-export-xlsx')?.addEventListener('click', exportXLSX);
   $('btn-export-csv')?.addEventListener('click', exportCSV);
   $('btn-export-md')?.addEventListener('click', exportMarkdown);
   $('btn-export-json')?.addEventListener('click', exportJSON);

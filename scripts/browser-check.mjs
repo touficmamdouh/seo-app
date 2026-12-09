@@ -2,7 +2,7 @@
 // Usage: node scripts/browser-check.mjs [url]
 // Drives a fresh Chromium profile over CDP and exits non-zero on any failure.
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:net';
@@ -29,6 +29,7 @@ function freePort() {
 
 const port = await freePort();
 const profileDir = mkdtempSync(join(tmpdir(), 'seo-browser-check-'));
+const downloadDir = mkdtempSync(join(tmpdir(), 'seo-browser-check-dl-'));
 const chrome = spawn('chromium', [
   '--headless=new', '--no-sandbox', '--disable-gpu',
   `--remote-debugging-port=${port}`,
@@ -83,6 +84,8 @@ try {
 
   await send('Page.enable');
   await send('Runtime.enable');
+  await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloadDir, eventsEnabled: true }).catch(() => {});
+  await send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: downloadDir });
 
   async function waitForValue(expr, timeoutMs = 20000) {
     const start = Date.now();
@@ -145,6 +148,15 @@ try {
   check('table does not clip selects at 1280px', table.clipped === false, JSON.stringify(table));
   check('table scrolls instead of crushing columns', table.tableW >= 1500 && table.wrapScrollW >= table.tableW, `table ${table.tableW}px`);
 
+  // 4b) Excel export downloads a real .xlsx workbook.
+  await evalJs(`document.getElementById('btn-export-xlsx').click(); 'exporting'`);
+  let downloaded = '';
+  for (let i = 0; i < 20 && !downloaded; i++) {
+    await sleep(250);
+    downloaded = readdirSync(downloadDir).find((f) => f.endsWith('.xlsx')) || '';
+  }
+  check('Excel export downloads an .xlsx file', downloaded.startsWith('SEO_Keywords_'), downloaded);
+
   // 5) Display & reading panel.
   await evalJs(`document.getElementById('btn-open-display').click(); 'open'`);
   await sleep(300);
@@ -161,10 +173,12 @@ try {
   })()`);
   check('dark + larger font + reduced motion apply', displayState.dark && displayState.rootFont === '20px' && displayState.productsFont === '17.5px' && displayState.tabAnim === 'none' && displayState.pressed === 'true', JSON.stringify(displayState));
   await send('Page.reload');
-  await waitForValue(`document.documentElement.classList.contains('dark')`);
+  await waitForValue(`document.documentElement.classList.contains('dark') && document.querySelectorAll('#keywordTableBody tr').length > 0`);
   const displayPersisted = await evalJs(`(() => { const r = document.documentElement; return r.classList.contains('dark') && getComputedStyle(r).fontSize === '20px'; })()`);
   check('display settings persist after reload', displayPersisted === true);
-  await evalJs(`document.getElementById('btn-open-display').click(); document.querySelector('[data-theme-option="light"]').click(); 'light'`);
+  await evalJs(`document.getElementById('btn-open-display').click(); 'open'`);
+  await waitForValue(`document.getElementById('displaySettingsModal').open === true`);
+  await evalJs(`document.querySelector('[data-theme-option="light"]').click(); 'light'`);
   await sleep(300);
   const backToLight = await evalJs(`!document.documentElement.classList.contains('dark')`);
   check('switching back to light removes dark', backToLight === true);
@@ -189,6 +203,7 @@ try {
   try { ws?.close(); } catch { /* ignore */ }
   chrome.kill('SIGKILL');
   rmSync(profileDir, { recursive: true, force: true });
+  rmSync(downloadDir, { recursive: true, force: true });
 }
 
 const failed = results.filter((r) => !r.ok).length;

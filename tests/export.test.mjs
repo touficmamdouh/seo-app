@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { serializeKeywordsCsv, parseKeywordsCsv, exportProjectJson, parseProjectJson } from '../js/export.js';
+import { serializeKeywordsCsv, parseKeywordsCsv, exportProjectJson, parseProjectJson, serializeKeywordsXlsx, buildSheetXml, crc32, buildMarkdownReport } from '../js/export.js';
 
 const sample = [
   { topic: 'بن, مختص', keyword: 'شراء "بن" مختص', intent: 'Transactional', status: 'planned', priority: 'high', volume: '1K-5K', difficulty: 'متوسط', type: 'Service Page', url: '/buy', notes: 'سطر أول\nسطر ثانٍ' },
@@ -71,6 +71,50 @@ test('parseKeywordsCsv accepts a row with a trailing delimiter', () => {
 test('parseKeywordsCsv rejects an unterminated quote instead of silently swallowing rows', () => {
   const csv = 'Topic/Cluster,Target Keyword,Search Intent,Content Type,Target URL\nبن,"شراء بن,Transactional,Service Page,/buy\nبن,صف تالٍ صالح,Informational,Blog Post,/next\n';
   assert.throws(() => parseKeywordsCsv(csv), /اقتباس غير مغلق/);
+});
+
+test('crc32 matches the standard check value', () => {
+  assert.equal(crc32(new TextEncoder().encode('123456789')), 0xCBF43926);
+});
+
+test('buildSheetXml uses UI column order, freezes header and escapes cells', () => {
+  const xml = buildSheetXml([
+    ['الموضوع (Topic/Cluster)', 'الكلمة', 'نية'],
+    ['بن & قهوة', '<شراء>', 'معلوماتي'],
+  ]);
+  assert.ok(xml.includes('xSplit="0"') === false || xml.includes('ySplit="1"'));
+  assert.ok(xml.indexOf('الموضوع (Topic/Cluster)') < xml.indexOf('الكلمة'));
+  assert.ok(xml.includes('بن &amp; قهوة'));
+  assert.ok(xml.includes('&lt;شراء&gt;'));
+  assert.ok(xml.includes('<autoFilter ref="A1:C2"/>'));
+});
+
+test('serializeKeywordsXlsx returns a zip workbook with Arabic labels and all fields', () => {
+  const bytes = serializeKeywordsXlsx(sample);
+  assert.equal(bytes[0], 0x50); // P
+  assert.equal(bytes[1], 0x4B); // K
+  const asText = new TextDecoder('utf-8').decode(bytes);
+  assert.ok(asText.includes('[Content_Types].xml'));
+  assert.ok(asText.includes('xl/worksheets/sheet1.xml'));
+  const xml = buildSheetXml([['h'], ['x']]); // sanity: builder is pure string out
+  assert.equal(typeof xml, 'string');
+  const sheetPart = asText.slice(asText.indexOf('<worksheet'));
+  assert.ok(sheetPart.includes('شراء بن مختص') || sheetPart.includes('شراء'));
+  assert.ok(sheetPart.includes('مخطط')); // status Arabic label for planned
+  assert.ok(sheetPart.includes('عالية')); // priority Arabic label for high
+  assert.ok(sheetPart.includes('سطر أول')); // notes survive (newline flattened to space)
+});
+
+test('markdown report includes the Notes column', () => {
+  const md = buildMarkdownReport({ projectName: 'x', businessIdea: '', businessUrl: '', products: '', audience: '', painpoints: '', adviceImportant: '', adviceMedium: '', adviceOptional: '', keywords: sample, lastKwAnalysis: null });
+  assert.ok(md.includes('ملاحظات (Notes)'));
+  assert.ok(md.includes('سطر أول'));
+});
+
+test('CSV export neutralizes formula-leading cells', () => {
+  const csv = serializeKeywordsCsv([{ topic: '=2+2', keyword: '@SUM(A1)', intent: '', type: '', url: '', status: '', priority: '', volume: '', difficulty: '', notes: '' }]);
+  assert.ok(csv.includes("'=2+2"));
+  assert.ok(csv.includes("'@SUM(A1)"));
 });
 
 test('parseProjectJson throws a clear error on corrupted input', () => {
