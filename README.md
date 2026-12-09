@@ -69,15 +69,21 @@ index.html          البنية والتبويبات والنوافذ
 css/styles.css      التنسيقات الخاصة (إضافة على Tailwind CDN)
 js/state.js         نموذج البيانات والافتراضيات
 js/storage.js       طبقة التخزين (localStorage الآن)
+js/store.js         الحالة الحية المشتركة والحفظ التلقائي
 js/keywords.js      منطق التكرار والبحث والفلترة
+js/keywordsTable.js جدول الكلمات في الواجهة
 js/export.js        CSV وJSON وMarkdown
 js/ai.js            Gemini وOpenAI-compatible واختبار الاتصال
-js/ui.js            التنبيهات والنوافذ
+js/aiActions.js     إجراءات الذكاء الاصطناعي في الواجهة
+js/ui.js            التنبيهات والنوافذ وحالة الأزرار
+js/display.js       الوضع الليلي وأدوات القراءة
 js/projects.js      قائمة المشاريع
-js/app.js           الربط والتهيئة والحفظ التلقائي
+js/app.js           المنسّق: المشاريع والإعدادات والربط
+scripts/deploy.sh   نشر إلى seoapp.test مع تحقق
 tests/              اختبارات المنطق النقي (node --test)
 archive/legacy-html النسخ القديمة أرشيفية لا تُنشر
-docs/               وثيقة التصميم وخطة التنفيذ
+docs/               وثائق التصميم وخطط التنفيذ
+AGENTS.md           دليل المعمارية للمطوّرين والذكاء الاصطناعي
 ```
 
 ## الاختبارات
