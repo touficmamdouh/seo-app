@@ -172,6 +172,14 @@ try {
     return { dark: root.classList.contains('dark'), rootFont: getComputedStyle(root).fontSize, productsFont: getComputedStyle(document.getElementById('products')).fontSize, tabAnim: getComputedStyle(document.querySelector('.tab-content.active')).animationName, pressed: document.querySelector('[data-theme-option="dark"]').getAttribute('aria-pressed') };
   })()`);
   check('dark + larger font + reduced motion apply', displayState.dark && displayState.rootFont === '20px' && displayState.productsFont === '17.5px' && displayState.tabAnim === 'none' && displayState.pressed === 'true', JSON.stringify(displayState));
+  const ltContrast = await evalJs(`(() => {
+    const b = document.getElementById('btn-suggest-longtail');
+    const cs = getComputedStyle(b);
+    const lum = (rgb) => { const [r,g,bl] = rgb.match(/\\d+/g).map(Number).map((v) => { const c = v/255; return c <= 0.03928 ? c/12.92 : Math.pow((c+0.055)/1.055, 2.4); }); return 0.2126*r + 0.7152*g + 0.0722*bl; };
+    const l1 = lum(cs.backgroundColor), l2 = lum(cs.color);
+    return Math.round(((Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05))*100)/100;
+  })()`);
+  check('long-tail button readable in dark mode (contrast >= 4.5)', ltContrast >= 4.5, `contrast ${ltContrast}:1`);
   await send('Page.reload');
   await waitForValue(`document.documentElement.classList.contains('dark') && document.querySelectorAll('#keywordTableBody tr').length > 0`);
   const displayPersisted = await evalJs(`(() => { const r = document.documentElement; return r.classList.contains('dark') && getComputedStyle(r).fontSize === '20px'; })()`);

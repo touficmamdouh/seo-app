@@ -19,7 +19,7 @@ export function buildProjectCard(project, isActive, { onOpen, onDelete }) {
   meta.append(keyIcon, document.createTextNode(`${project.keywords ? project.keywords.length : 0} كلمات مستهدفة`));
   left.append(title, meta);
 
-  const del = el('button', `text-slate-300 hover:text-rose-600 transition p-2 rounded-full hover:bg-rose-50 ${isActive ? '' : 'opacity-0 group-hover:opacity-100'}`);
+  const del = el('button', `text-slate-300 hover:text-rose-600 transition p-2 rounded-full hover:bg-rose-50 dark:hover:bg-rose-950/50 ${isActive ? '' : 'opacity-0 group-hover:opacity-100'}`);
   del.type = 'button';
   del.title = 'حذف المشروع';
   del.setAttribute('aria-label', `حذف المشروع ${project.projectName || ''}`);
