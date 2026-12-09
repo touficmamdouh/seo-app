@@ -72,3 +72,18 @@ export function setSaveStatus(text) {
   const el = document.getElementById('saveStatus');
   if (el) el.textContent = text;
 }
+
+export async function withBusyButton(btn, loadingText, fn) {
+  if (!btn) return fn();
+  const original = btn.innerHTML;
+  btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${loadingText}`;
+  btn.disabled = true;
+  btn.classList.add('opacity-75', 'cursor-not-allowed');
+  try {
+    return await fn();
+  } finally {
+    btn.innerHTML = original;
+    btn.disabled = false;
+    btn.classList.remove('opacity-75', 'cursor-not-allowed');
+  }
+}
