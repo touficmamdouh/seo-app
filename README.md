@@ -71,14 +71,15 @@ OpenAI-compatible (OpenAI/Groq/OpenRouter/LM Studio). زر
 
 ```
 index.html          البنية والتبويبات والنوافذ
-css/styles.css      التنسيقات الخاصة (إضافة على Tailwind CDN)
+css/styles.css      التنسيقات الخاصة
+css/tailwind.generated.css  Tailwind مبني محليًا (npm run build:css عند تغيير الكلاسات)
 assets/             خطوط Cairo وأيقونات FontAwesome محليًا (تعمل دون نت)
 js/state.js         نموذج البيانات والافتراضيات
-js/storage.js       طبقة التخزين (localStorage الآن)
+js/storage.js       طبقة التخزين (IndexedDB للمشاريع، localStorage للإعدادات والرجوع)
 js/store.js         الحالة الحية المشتركة والحفظ التلقائي
 js/keywords.js      منطق التكرار والبحث والفلترة
 js/keywordsTable.js جدول الكلمات في الواجهة
-js/export.js        CSV وJSON وMarkdown
+js/export.js        XLSX وCSV وJSON وMarkdown
 js/ai.js            Gemini وOpenAI-compatible واختبار الاتصال
 js/aiActions.js     إجراءات الذكاء الاصطناعي في الواجهة
 js/ui.js            التنبيهات والنوافذ وحالة الأزرار
@@ -102,7 +103,8 @@ node scripts/browser-check.mjs          # فحص متصفح شامل ضد seoapp
 
 ## ملاحظة للنشر العلني لاحقًا
 
-قبل أي نشر عام: الخطوط والأيقونات محلية بالفعل، ويبقى استبدال
-Tailwind CDN الوحيد بخطوة بناء محلية، ونقل مفتاح الـ API إلى
-وسيط خلفي. واجهة التخزين الحالية (`storage.js`) مصممة لتبديل
-الطبقة لاحقًا دون تغيير بقية الوحدات.
+كل الأصول محلية بالفعل (خطوط وأيقونات وTailwind مبني محليًا —
+التطبيق بلا أي طلبات خارجية عدا الذكاء الاصطناعي). قبل أي نشر
+عام يبقى نقل مفتاح الـ API إلى وسيط خلفي فقط. واجهة التخزين
+الحالية (`storage.js`) مصممة لتبديل الطبقة لاحقًا دون تغيير
+بقية الوحدات.

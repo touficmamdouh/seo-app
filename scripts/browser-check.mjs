@@ -200,9 +200,9 @@ try {
   const noKey = await evalJs(`(() => ({ open: document.getElementById('aiSettingsModal').open, disabled: document.getElementById('btn-analyze').disabled, toast: document.getElementById('toast-container').textContent.includes('API') }))()`);
   check('analyze without API key opens settings and restores button', noKey.open === true && noKey.disabled === false && noKey.toast, JSON.stringify(noKey));
 
-  // 7) Local assets only (Tailwind Play CDN is the one documented exception until publish phase).
-  const external = await evalJs(`[...new Set(performance.getEntriesByType('resource').map((r) => { try { return new URL(r.name).host; } catch { return ''; } }).filter((h) => h && h !== location.host && h !== 'cdn.tailwindcss.com'))]`);
-  check('no external resources except Tailwind CDN', external.length === 0, external.join(', '));
+  // 7) Fully local assets: no external requests at all (Tailwind is built locally now).
+  const external = await evalJs(`[...new Set(performance.getEntriesByType('resource').map((r) => { try { return new URL(r.name).host; } catch { return ''; } }).filter((h) => h && h !== location.host))]`);
+  check('no external resources at all', external.length === 0, external.join(', '));
 
   check('no uncaught page errors', pageErrors.length === 0, pageErrors.join(' | ').slice(0, 300) || `${consoleErrors.length} handled console error(s) logged by the app`);
 } catch (err) {

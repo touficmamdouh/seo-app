@@ -1,0 +1,14 @@
+{
+  "name": "seo-app",
+  "private": true,
+  "version": "1.0.0",
+  "description": "SEO Strategy Hub — personal localhost tool (static app, Tailwind built locally)",
+  "scripts": {
+    "build:css": "tailwindcss -i css/tailwind.input.css -o css/tailwind.generated.css --minify",
+    "test": "node --test tests/",
+    "check:browser": "node scripts/browser-check.mjs"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  }
+}
