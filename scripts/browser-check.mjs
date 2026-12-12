@@ -172,7 +172,7 @@ try {
   // 4d) Search Console import merges metrics onto the matching keyword row.
   await evalJs(`document.querySelector('button[data-tab="mapping"]').click(); window.confirm = () => false; 'mapping'`);
   await evalJs(`(() => {
-    const csv = 'Query,Clicks,Impressions,CTR,Position\\nشراء بن,42,1000,4.2%,3.2\\nكلمة جديدة للبحث,5,50,10%,9\\n';
+    const csv = 'أهم طلبات البحث,النقرات,عدد الظهور,نسبة النقر إلى الظهور,موضع\\nشراء بن,42,1000,4.2%,3.2\\nكلمة جديدة للبحث,5,50,10%,9\\n';
     const input = document.getElementById('importGscFile');
     const dt = new DataTransfer();
     dt.items.add(new File([csv], 'gsc.csv', { type: 'text/csv' }));

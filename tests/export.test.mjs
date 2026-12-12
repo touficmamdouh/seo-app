@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { serializeKeywordsCsv, parseKeywordsCsv, exportProjectJson, parseProjectJson, serializeKeywordsXlsx, buildSheetXml, crc32, buildMarkdownReport, parseGscCsv, mergeGscMetrics } from '../js/export.js';
+import { serializeKeywordsCsv, parseKeywordsCsv, exportProjectJson, parseProjectJson, serializeKeywordsXlsx, buildSheetXml, crc32, buildMarkdownReport, parseGscCsv, mergeGscMetrics, unzipCsvEntries, findGscQueriesEntry } from '../js/export.js';
+import { deflateRawSync } from 'node:zlib';
 
 const sample = [
   { topic: 'بن, مختص', keyword: 'شراء "بن" مختص', intent: 'Transactional', status: 'planned', priority: 'high', volume: '1K-5K', difficulty: 'متوسط', type: 'Service Page', url: '/buy', notes: 'سطر أول\nسطر ثانٍ', gscClicks: 120, gscImpressions: 4000, gscCtr: 3, gscPosition: 4.5, gscUpdatedAt: '2026-12-10' },
@@ -158,6 +159,76 @@ test('mergeGscMetrics applies metrics to normalized matches without mutating inp
   assert.equal(merged.unmatched[0].query, 'فرصة جديدة');
   assert.equal(merged.unmatched.length, 2);
   assert.equal(keywords[0].gscClicks, undefined);
+});
+
+test('parseGscCsv handles the real Arabic GSC export headers', () => {
+  const csv = 'أهم طلبات البحث,النقرات,عدد الظهور,نسبة النقر إلى الظهور,موضع\nlight website,2,4,50%,3.5\nتحديث جوجل 2026,1,82,1.22%,8.09\n';
+  const { rows, skipped } = parseGscCsv(csv);
+  assert.equal(skipped, 0);
+  assert.deepEqual(rows[0], { query: 'light website', clicks: 2, impressions: 4, ctr: 50, position: 3.5 });
+  assert.equal(rows[1].impressions, 82);
+});
+
+function buildTestZip(entries) {
+  const encoder = new TextEncoder();
+  const chunks = [];
+  const central = [];
+  let offset = 0;
+  const push = (b) => { chunks.push(b); offset += b.length; };
+  for (const { name, text, deflate } of entries) {
+    const nameBytes = encoder.encode(name);
+    const raw = encoder.encode(text);
+    const data = deflate ? new Uint8Array(deflateRawSync(raw)) : raw;
+    const crc = crc32(raw);
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true);
+    local.setUint16(4, 20, true);
+    local.setUint16(6, 0x0800, true);
+    local.setUint16(8, deflate ? 8 : 0, true);
+    local.setUint32(14, crc, true);
+    local.setUint32(18, data.length, true);
+    local.setUint32(22, raw.length, true);
+    local.setUint16(26, nameBytes.length, true);
+    const localOffset = offset;
+    push(new Uint8Array(local.buffer)); push(nameBytes); push(data);
+    const cen = new DataView(new ArrayBuffer(46));
+    cen.setUint32(0, 0x02014b50, true);
+    cen.setUint16(4, 20, true); cen.setUint16(6, 20, true); cen.setUint16(8, 0x0800, true);
+    cen.setUint16(10, deflate ? 8 : 0, true);
+    cen.setUint32(16, crc, true);
+    cen.setUint32(20, data.length, true);
+    cen.setUint32(24, raw.length, true);
+    cen.setUint16(28, nameBytes.length, true);
+    cen.setUint32(42, localOffset, true);
+    central.push(new Uint8Array(cen.buffer), nameBytes);
+  }
+  const centralStart = offset;
+  let centralSize = 0;
+  for (const c of central) { push(c); centralSize += c.length; }
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, entries.length, true);
+  end.setUint16(10, entries.length, true);
+  end.setUint32(12, centralSize, true);
+  end.setUint32(16, centralStart, true);
+  push(new Uint8Array(end.buffer));
+  const out = new Uint8Array(offset);
+  let pos = 0;
+  for (const c of chunks) { out.set(c, pos); pos += c.length; }
+  return out;
+}
+
+test('unzipCsvEntries reads deflated Arabic GSC zip and findGscQueriesEntry picks queries table', async () => {
+  const zip = buildTestZip([
+    { name: 'الصفحات.csv', text: 'أهم الصفحات,النقرات\nhttps://example.com/,5\n', deflate: true },
+    { name: 'طلبات البحث.csv', text: 'أهم طلبات البحث,النقرات,عدد الظهور,نسبة النقر إلى الظهور,موضع\nبن,7,70,10%,3\n', deflate: true },
+    { name: 'ملاحظة.txt', text: 'ignore me', deflate: false },
+  ]);
+  const entries = await unzipCsvEntries(zip);
+  assert.deepEqual(entries.map((e) => e.name), ['الصفحات.csv', 'طلبات البحث.csv']);
+  const queries = findGscQueriesEntry(entries);
+  assert.ok(queries.text.includes('أهم طلبات البحث'));
+  assert.throws(() => findGscQueriesEntry([{ name: 'الصفحات.csv', text: 'x' }]), /طلبات البحث/);
 });
 
 test('parseProjectJson throws a clear error on corrupted input', () => {

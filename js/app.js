@@ -1,5 +1,5 @@
 import { createEmptyProject, normalizeProject } from './state.js';
-import { serializeKeywordsCsv, serializeKeywordsXlsx, parseKeywordsCsv, parseGscCsv, mergeGscMetrics, exportProjectJson, parseProjectJson, downloadFile, buildMarkdownReport } from './export.js';
+import { serializeKeywordsCsv, serializeKeywordsXlsx, parseKeywordsCsv, parseGscCsv, mergeGscMetrics, unzipCsvEntries, findGscQueriesEntry, exportProjectJson, parseProjectJson, downloadFile, buildMarkdownReport } from './export.js';
 import { renderProjectsList } from './projects.js';
 import { showToast, openModal, closeModal, initEscapeToCloseModals, setSaveStatus } from './ui.js';
 import { initDisplaySettings, bindDisplayPanel } from './display.js';
@@ -239,7 +239,14 @@ async function importJsonFile(file) {
 async function importGscFile(file) {
   if (!file || !store.appData) return;
   try {
-    const parsed = parseGscCsv(await file.text());
+    let text;
+    if (/\.zip$/i.test(file.name) || file.type === 'application/zip' || file.type === 'application/x-zip-compressed') {
+      const entries = await unzipCsvEntries(new Uint8Array(await file.arrayBuffer()));
+      text = findGscQueriesEntry(entries).text;
+    } else {
+      text = await file.text();
+    }
+    const parsed = parseGscCsv(text);
     syncKeywordsFromUI();
     const updatedAt = new Date().toISOString().slice(0, 10);
     const merged = mergeGscMetrics(store.appData.keywords, parsed.rows, updatedAt);

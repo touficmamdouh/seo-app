@@ -96,13 +96,75 @@ export function parseKeywordsCsv(text) {
 }
 
 // --- Google Search Console import (Queries table CSV) ---------------------------
+// GSC's "Download" produces a ZIP with one CSV per report table
+// (Queries/Pages/Countries/...). We unzip in-browser (stored + deflate-raw)
+// and pick the queries table; a directly downloaded Queries CSV also works.
+export async function unzipCsvEntries(input) {
+  const data = input instanceof Uint8Array ? input : new Uint8Array(input);
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  const decoder = new TextDecoder();
+  let eocd = -1;
+  const minPos = Math.max(0, data.length - 22 - 65535);
+  for (let i = data.length - 22; i >= minPos; i--) {
+    if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('ملف ZIP غير صالح أو تالف');
+  const count = view.getUint16(eocd + 10, true);
+  let p = view.getUint32(eocd + 16, true);
+  const entries = [];
+  for (let n = 0; n < count; n++) {
+    if (view.getUint32(p, true) !== 0x02014b50) throw new Error('ملف ZIP غير صالح أو تالف');
+    const method = view.getUint16(p + 10, true);
+    const compSize = view.getUint32(p + 20, true);
+    const nameLen = view.getUint16(p + 28, true);
+    const extraLen = view.getUint16(p + 30, true);
+    const commentLen = view.getUint16(p + 32, true);
+    const localOffset = view.getUint32(p + 42, true);
+    const name = decoder.decode(data.subarray(p + 46, p + 46 + nameLen));
+    if (name.toLowerCase().endsWith('.csv')) {
+      if (view.getUint32(localOffset, true) !== 0x04034b50) throw new Error('ملف ZIP غير صالح أو تالف');
+      const lNameLen = view.getUint16(localOffset + 26, true);
+      const lExtraLen = view.getUint16(localOffset + 28, true);
+      const dataStart = localOffset + 30 + lNameLen + lExtraLen;
+      const comp = data.subarray(dataStart, dataStart + compSize);
+      let text;
+      if (method === 0) {
+        text = decoder.decode(comp);
+      } else if (method === 8) {
+        if (typeof DecompressionStream === 'undefined') {
+          throw new Error('متصفحك لا يدعم فك ضغط ZIP — نزّل جدول طلبات البحث كملف CSV مباشرة');
+        }
+        text = await new Response(new Blob([comp]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+      } else {
+        throw new Error(`طريقة ضغط غير مدعومة داخل الأرشيف (${name})`);
+      }
+      entries.push({ name, text });
+    }
+    p += 46 + nameLen + extraLen + commentLen;
+  }
+  return entries;
+}
+
+export function findGscQueriesEntry(entries) {
+  const list = entries ?? [];
+  const found = list.find((e) => {
+    const n = String(e.name).toLowerCase();
+    return n.includes('طلبات البحث') || n.includes('queries');
+  }) || list.find((e) => String(e.name).toLowerCase().includes('طلب'));
+  if (!found) {
+    throw new Error(`لم أجد جدول طلبات البحث داخل الأرشيف (الجداول الموجودة: ${list.map((e) => e.name).join('، ') || 'لا شيء'}). نزّل جدول Queries أو اختر ملفه مباشرة.`);
+  }
+  return found;
+}
+
 const GSC_HEADER_ALIASES = {
   query: 'query', queries: 'query', 'top queries': 'query', 'استعلام': 'query', 'بحث': 'query',
+  'أهم طلبات البحث': 'query', 'طلبات البحث': 'query', 'استعلامات البحث': 'query',
   clicks: 'clicks', 'النقرات': 'clicks', 'نقرات': 'clicks',
-  impressions: 'impressions', 'مرات الظهور': 'impressions', 'الظهور': 'impressions',
+  impressions: 'impressions', 'مرات الظهور': 'impressions', 'الظهور': 'impressions', 'عدد الظهور': 'impressions',
   ctr: 'ctr', 'ctr %': 'ctr', 'click-through rate': 'ctr', 'نسبة النقر إلى الظهور': 'ctr',
   position: 'position', 'average position': 'position', 'avg. position': 'position', 'avg position': 'position',
-  'متوسط الموضع': 'position', 'الموضع': 'position', 'متوسط الترتيب': 'position', 'الترتيب': 'position',
+  'متوسط الموضع': 'position', 'الموضع': 'position', 'موضع': 'position', 'متوسط الترتيب': 'position', 'الترتيب': 'position',
 };
 
 function parseGscNumber(v) {
@@ -127,7 +189,7 @@ export function parseGscCsv(text) {
   const idx = {};
   headers.forEach((key, i) => { if (key && !(key in idx)) idx[key] = i; });
   if (!('query' in idx) || !('clicks' in idx)) {
-    throw new Error('ملف Search Console غير متوقع: يجب أن يحتوي على عمودي Query وClicks كما في تصدير جدول Queries من تقرير الأداء');
+    throw new Error('ملف Search Console غير متوقع: يجب أن يحتوي على عمودي Query وClicks كما في تصدير جدول Queries من تقرير الأداء — تأكد أن الملف المختار هو جدول طلبات البحث (Queries)، لا الصفحات أو البلدان أو الأجهزة');
   }
   const byQuery = new Map();
   let skipped = 0;
