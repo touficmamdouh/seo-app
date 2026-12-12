@@ -301,6 +301,8 @@ export function buildMarkdownReport(p) {
   md += '## 1. تحليل المشروع والجمهور (Business Analysis)\n\n';
   md += `- **فكرة المشروع:** ${p.businessIdea || 'غير محدد'}\n`;
   if (p.businessUrl) md += `- **الرابط:** ${p.businessUrl}\n`;
+  if (p.targetCountry) md += `- **الدولة المستهدفة:** ${p.targetCountry}\n`;
+  if (p.dialect) md += `- **اللهجة أو الأسلوب اللغوي:** ${p.dialect}\n`;
   md += `\n### 📦 المنتجات / الخدمات الأساسية\n${p.products || 'لم يتم التحديد'}\n\n`;
   md += `### 👥 الجمهور المستهدف\n${p.audience || 'لم يتم التحديد'}\n\n`;
   md += `### 💔 نقاط الألم والمشاكل (Pain Points)\n${p.painpoints || 'لم يتم التحديد'}\n\n`;

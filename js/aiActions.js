@@ -45,6 +45,8 @@ function projectContext(includePainpoints = false) {
   if (store.appData.products) lines.push(`- المنتجات/الخدمات: ${store.appData.products}`);
   if (store.appData.audience) lines.push(`- الجمهور: ${store.appData.audience}`);
   if (includePainpoints && store.appData.painpoints) lines.push(`- المشاكل/نقاط الألم: ${store.appData.painpoints}`);
+  if (store.appData.targetCountry) lines.push(`- الدولة المستهدفة: ${store.appData.targetCountry}`);
+  if (store.appData.dialect) lines.push(`- اللهجة أو الأسلوب اللغوي المطلوب: ${store.appData.dialect} — اجعل صياغة الكلمات والمحتوى مناسبة لها`);
   return lines.length ? `${includePainpoints ? 'بيانات المشروع' : 'السياق العام للمشروع'}:\n${lines.join('\n')}\n` : '';
 }
 
@@ -77,7 +79,7 @@ async function analyzeWithAI() {
   await withBusyButton($('btn-analyze'), 'جاري تحليل البزنس...', async () => {
     try {
       const data = await fetchAI(
-        `قم بتحليل المشروع التالي:\nالفكرة/النشاط: ${idea}\nرابط الموقع: ${url}\n\nاستخرج المنتجات، الجمهور، ومشاكلهم. ثم قدم نصائح SEO مقسمة إلى: مهمة جدا، متوسطة، واختيارية. باللغة العربية.`,
+        `قم بتحليل المشروع التالي:\nالفكرة/النشاط: ${idea}\nرابط الموقع: ${url}\n${$('targetCountry')?.value.trim() ? `الدولة المستهدفة: ${$('targetCountry').value.trim()}\n` : ''}${$('dialect')?.value.trim() ? `اللهجة أو الأسلوب اللغوي المطلوب: ${$('dialect').value.trim()}\n` : ''}\nاستخرج المنتجات، الجمهور، ومشاكلهم. ثم قدم نصائح SEO مقسمة إلى: مهمة جدا، متوسطة، واختيارية. باللغة العربية مع مراعاة الدولة واللهجة المذكورتين إن وُجدتا.`,
         'أنت خبير SEO وتسويق رقمي واستراتيجي محتوى. مهمتك تحليل المشاريع بدقة واستخراج تفاصيلها الأساسية.',
         {
           type: 'OBJECT',

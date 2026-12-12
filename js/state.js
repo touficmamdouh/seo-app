@@ -39,7 +39,7 @@ export function createEmptyProject(projectName = 'مشروع جديد') {
   return {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
     projectName,
-    businessIdea: '', businessUrl: '',
+    businessIdea: '', businessUrl: '', targetCountry: '', dialect: '',
     products: '', audience: '', painpoints: '',
     adviceImportant: '', adviceMedium: '', adviceOptional: '',
     keywords: [normalizeKeyword({})],
@@ -58,6 +58,8 @@ export function normalizeProject(raw = {}) {
     projectName: str(p.projectName) || base.projectName,
     businessIdea: str(p.businessIdea),
     businessUrl: str(p.businessUrl),
+    targetCountry: str(p.targetCountry),
+    dialect: str(p.dialect),
     products: str(p.products),
     audience: str(p.audience),
     painpoints: str(p.painpoints),

@@ -16,7 +16,7 @@ if (typeof window !== 'undefined') {
   window.addEventListener('pagehide', () => { void projectsAdapter.flush().catch(() => {}); });
 }
 
-export const TEXT_FIELDS = ['businessIdea', 'businessUrl', 'products', 'audience', 'painpoints', 'adviceImportant', 'adviceMedium', 'adviceOptional'];
+export const TEXT_FIELDS = ['businessIdea', 'businessUrl', 'targetCountry', 'dialect', 'products', 'audience', 'painpoints', 'adviceImportant', 'adviceMedium', 'adviceOptional'];
 
 // Single mutable session state shared by app.js and the feature modules.
 // Modules read/write through this object (never a copied snapshot) so

@@ -157,6 +157,18 @@ try {
   }
   check('Excel export downloads an .xlsx file', downloaded.startsWith('SEO_Keywords_'), downloaded);
 
+  // 4c) Dashboard stats, warnings box, and target-market persistence.
+  const dash = await evalJs(`document.getElementById('dashboardStats')?.textContent || ''`);
+  check('dashboard stats render', /\d/.test(dash), dash.trim().slice(0, 80));
+  const warnHidden = await evalJs(`document.getElementById('cannibalizationWarnings')?.classList.contains('hidden')`);
+  check('no cannibalization warnings for clean seed data', warnHidden === true);
+  await evalJs(`(() => { const el = document.getElementById('targetCountry'); document.querySelector('button[data-tab="analysis"]').click(); el.value = 'السعودية'; el.dispatchEvent(new Event('input', { bubbles: true })); return 'set'; })()`);
+  await sleep(1200);
+  await send('Page.reload');
+  await waitForValue(`document.querySelectorAll('#keywordTableBody tr').length > 0`);
+  const countryBack = await evalJs(`document.getElementById('targetCountry')?.value`);
+  check('target country persists after reload', countryBack === 'السعودية', countryBack);
+
   // 5) Display & reading panel.
   await evalJs(`document.getElementById('btn-open-display').click(); 'open'`);
   await sleep(300);

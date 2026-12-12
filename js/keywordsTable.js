@@ -1,5 +1,5 @@
 import { normalizeKeyword, INTENTS, INTENT_LABELS, KEYWORD_STATUSES, KEYWORD_PRIORITIES, STATUS_LABELS, PRIORITY_LABELS } from './state.js';
-import { isDuplicate, filterKeywords, normText } from './keywords.js';
+import { isDuplicate, filterKeywords, normText, summarizeKeywords, findCannibalizationWarnings } from './keywords.js';
 import { store, scheduleAutosave } from './store.js';
 import { showToast } from './ui.js';
 
@@ -84,6 +84,7 @@ export function syncKeywordsFromUI() {
       difficulty: c[6]?.value, type: c[7]?.value, url: c[8]?.value, notes: c[9]?.value,
     });
   });
+  renderDashboard();
 }
 
 function applyKeywordFilters() {
@@ -98,6 +99,72 @@ function applyKeywordFilters() {
   });
 }
 
+function statCard(value, label) {
+  const card = document.createElement('div');
+  card.className = 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 text-center shadow-sm';
+  const num = document.createElement('div');
+  num.className = 'text-xl font-extrabold text-slate-800 dark:text-slate-100';
+  num.textContent = value;
+  const lab = document.createElement('div');
+  lab.className = 'text-xs text-slate-500 dark:text-slate-400 mt-1';
+  lab.textContent = label;
+  card.append(num, lab);
+  return card;
+}
+
+export function renderDashboard() {
+  if (!store.appData) return;
+  const statsWrap = $('dashboardStats');
+  if (statsWrap) {
+    const s = summarizeKeywords(store.appData.keywords);
+    statsWrap.replaceChildren(
+      statCard(s.total, 'كلمة مستهدفة'),
+      statCard(s.topics, 'موضوع رئيسي'),
+      statCard(`${s.publishedPct}%`, 'منشور'),
+      statCard(s.byPriority.high, 'أولوية عالية'),
+    );
+    const dist = $('dashboardDistribution');
+    if (dist) {
+      const parts = [
+        `${INTENT_LABELS.Informational}: ${s.byIntent.Informational}`,
+        `${INTENT_LABELS.Commercial}: ${s.byIntent.Commercial}`,
+        `${INTENT_LABELS.Transactional}: ${s.byIntent.Transactional}`,
+        `${STATUS_LABELS.idea}: ${s.byStatus.idea}`,
+        `${STATUS_LABELS.planned}: ${s.byStatus.planned}`,
+        `${STATUS_LABELS.writing}: ${s.byStatus.writing}`,
+        `${STATUS_LABELS.published}: ${s.byStatus.published}`,
+      ];
+      dist.textContent = parts.join(' • ');
+    }
+  }
+
+  const box = $('cannibalizationWarnings');
+  const list = $('cannibalizationList');
+  if (!box || !list) return;
+  const warnings = findCannibalizationWarnings(store.appData.keywords);
+  if (!warnings.length) {
+    box.classList.add('hidden');
+    list.replaceChildren();
+    return;
+  }
+  box.classList.remove('hidden');
+  const countEl = $('warningsCount');
+  if (countEl) countEl.textContent = `(${warnings.length})`;
+  list.replaceChildren();
+  warnings.slice(0, 5).forEach((w) => {
+    const li = document.createElement('li');
+    li.textContent = w.type === 'same-url'
+      ? `الرابط ${w.url} يستهدف أكثر من كلمة مفتاحية: ${w.keywords.map((k) => `«${k}»`).join('، ')}`
+      : `كلمتان متشابهتان بنية ${INTENT_LABELS[w.intent] ?? w.intent}: «${w.keywords[0]}» و«${w.keywords[1]}» — راجع إن لم تكن إحداهما فرعية مقصودة`;
+    list.appendChild(li);
+  });
+  if (warnings.length > 5) {
+    const li = document.createElement('li');
+    li.textContent = `+ ${warnings.length - 5} تنبيهات أخرى`;
+    list.appendChild(li);
+  }
+}
+
 export function renderKeywords() {
   const tbody = $('keywordTableBody');
   if (!tbody || !store.appData) return;
@@ -105,6 +172,7 @@ export function renderKeywords() {
   const list = store.appData.keywords.length ? store.appData.keywords : [normalizeKeyword({})];
   list.forEach((kw) => tbody.appendChild(buildKeywordRow(kw)));
   applyKeywordFilters();
+  renderDashboard();
 }
 
 export function insertKeywords(candidates, { announceSkipped = false } = {}) {

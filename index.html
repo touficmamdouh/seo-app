@@ -106,6 +106,14 @@
                             <label class="block text-sm font-bold text-indigo-900 mb-2 dark:text-indigo-100">رابط الموقع (اختياري):</label>
                             <input type="url" id="businessUrl" class="w-full p-3 border border-indigo-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none bg-white text-left dark:border-indigo-800 dark:bg-slate-800" dir="ltr" placeholder="https://example.com">
                         </div>
+                        <div>
+                            <label class="block text-sm font-bold text-indigo-900 mb-2 dark:text-indigo-100">الدولة المستهدفة (اختياري):</label>
+                            <input type="text" id="targetCountry" class="w-full p-3 border border-indigo-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none bg-white dark:border-indigo-800 dark:bg-slate-800" placeholder="مثال: السعودية، الإمارات، مصر">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-indigo-900 mb-2 dark:text-indigo-100">اللهجة أو الأسلوب اللغوي (اختياري):</label>
+                            <input type="text" id="dialect" class="w-full p-3 border border-indigo-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none bg-white dark:border-indigo-800 dark:bg-slate-800" placeholder="مثال: خليجية، مصرية، فصحى مبسطة">
+                        </div>
                     </div>
                     <button id="btn-analyze" type="button" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-lg shadow-md transition flex justify-center items-center gap-2">
                         <i class="fas fa-robot"></i> استخراج استراتيجية العمل بالذكاء الاصطناعي
@@ -179,6 +187,13 @@
                     <button type="button" id="btn-add-kw" class="bg-slate-800 hover:bg-slate-700 text-white px-6 py-3 rounded-lg font-bold transition whitespace-nowrap flex items-center gap-2 shadow-md md:mt-7">
                         <i class="fas fa-plus"></i> إضافة صف يدوياً
                     </button>
+                </div>
+
+                <div id="dashboardStats" class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3"></div>
+                <p id="dashboardDistribution" class="text-xs text-slate-500 dark:text-slate-400 mb-4"></p>
+                <div id="cannibalizationWarnings" class="hidden bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 rounded-xl p-4 mb-4 text-sm">
+                    <p class="font-bold mb-2 flex items-center gap-2"><i class="fas fa-triangle-exclamation"></i> تنبيهات تعارض محتملة <span id="warningsCount"></span></p>
+                    <ul id="cannibalizationList" class="list-disc ps-5 space-y-1"></ul>
                 </div>
 
                                 <div class="flex flex-wrap gap-2 items-center mb-4">
