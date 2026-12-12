@@ -57,9 +57,30 @@ function buildKeywordRow(kw) {
   actionCell.className = 'p-2 text-center align-middle';
   actionCell.appendChild(del);
 
+  const kwCell = document.createElement('div');
+  kwCell.appendChild(textInput(kw.keyword, 'Target Keyword'));
+  const hasGsc = (kw.gscClicks || 0) > 0 || (kw.gscImpressions || 0) > 0 || (kw.gscPosition || 0) > 0 || !!kw.gscUpdatedAt;
+  if (hasGsc) {
+    tr.dataset.gsc = JSON.stringify({
+      gscClicks: kw.gscClicks || 0, gscImpressions: kw.gscImpressions || 0,
+      gscCtr: kw.gscCtr || 0, gscPosition: kw.gscPosition || 0, gscUpdatedAt: kw.gscUpdatedAt || '',
+    });
+    const fmt = (n) => Number(n || 0).toLocaleString('en-US');
+    const parts = [];
+    if (kw.gscClicks > 0) parts.push(`${fmt(kw.gscClicks)} نقرة`);
+    if (kw.gscImpressions > 0) parts.push(`${fmt(kw.gscImpressions)} ظهور`);
+    if (kw.gscCtr > 0) parts.push(`CTR ${kw.gscCtr}%`);
+    if (kw.gscPosition > 0) parts.push(`ترتيب ${kw.gscPosition}`);
+    const line = document.createElement('div');
+    line.className = 'text-[11px] text-slate-500 dark:text-slate-400 mt-1 whitespace-nowrap overflow-hidden text-ellipsis';
+    line.textContent = `GSC: ${parts.join(' • ')}`;
+    line.title = `GSC${kw.gscUpdatedAt ? ` • محدث ${kw.gscUpdatedAt}` : ''}: ${parts.join(' • ')}`;
+    kwCell.appendChild(line);
+  }
+
   tr.append(
     td(textInput(kw.topic, 'Topic (e.g. SEO)')),
-    td(textInput(kw.keyword, 'Target Keyword')),
+    td(kwCell),
     td(selectInput(INTENTS, INTENT_LABELS, kw.intent)),
     td(selectInput(KEYWORD_STATUSES, STATUS_LABELS, kw.status)),
     td(selectInput(KEYWORD_PRIORITIES, PRIORITY_LABELS, kw.priority)),
@@ -78,10 +99,14 @@ export function syncKeywordsFromUI() {
   const rows = document.querySelectorAll('#keywordTableBody tr');
   store.appData.keywords = [...rows].map((row) => {
     const c = row.querySelectorAll('input, select');
+    let gsc = {};
+    try { gsc = row.dataset.gsc ? JSON.parse(row.dataset.gsc) : {}; } catch { gsc = {}; }
     return normalizeKeyword({
       topic: c[0]?.value, keyword: c[1]?.value, intent: c[2]?.value,
       status: c[3]?.value, priority: c[4]?.value, volume: c[5]?.value,
       difficulty: c[6]?.value, type: c[7]?.value, url: c[8]?.value, notes: c[9]?.value,
+      gscClicks: gsc.gscClicks, gscImpressions: gsc.gscImpressions,
+      gscCtr: gsc.gscCtr, gscPosition: gsc.gscPosition, gscUpdatedAt: gsc.gscUpdatedAt,
     });
   });
   renderDashboard();
@@ -134,6 +159,8 @@ export function renderDashboard() {
         `${STATUS_LABELS.writing}: ${s.byStatus.writing}`,
         `${STATUS_LABELS.published}: ${s.byStatus.published}`,
       ];
+      const gscTotal = (store.appData.keywords ?? []).reduce((sum, k) => sum + (k.gscClicks || 0), 0);
+      if (gscTotal > 0) parts.push(`نقرات GSC: ${gscTotal.toLocaleString('en-US')}`);
       dist.textContent = parts.join(' • ');
     }
   }

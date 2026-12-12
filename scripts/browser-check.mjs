@@ -169,6 +169,21 @@ try {
   const countryBack = await evalJs(`document.getElementById('targetCountry')?.value`);
   check('target country persists after reload', countryBack === 'السعودية', countryBack);
 
+  // 4d) Search Console import merges metrics onto the matching keyword row.
+  await evalJs(`document.querySelector('button[data-tab="mapping"]').click(); window.confirm = () => false; 'mapping'`);
+  await evalJs(`(() => {
+    const csv = 'Query,Clicks,Impressions,CTR,Position\\nشراء بن,42,1000,4.2%,3.2\\nكلمة جديدة للبحث,5,50,10%,9\\n';
+    const input = document.getElementById('importGscFile');
+    const dt = new DataTransfer();
+    dt.items.add(new File([csv], 'gsc.csv', { type: 'text/csv' }));
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    return 'dispatched';
+  })()`);
+  await waitForValue(`[...document.querySelectorAll('#keywordTableBody tr')].some((r) => r.textContent.includes('GSC:'))`);
+  const gscLine = await evalJs(`[...document.querySelectorAll('#keywordTableBody tr')].map((r) => r.textContent).find((t) => t.includes('GSC:'))`);
+  check('GSC metrics line renders under matched keyword', !!gscLine && gscLine.includes('42'), (gscLine || '').trim().slice(0, 120));
+
   // 5) Display & reading panel.
   await evalJs(`document.getElementById('btn-open-display').click(); 'open'`);
   await sleep(300);

@@ -2,6 +2,20 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEmptyProject, normalizeProject, normalizeKeyword, mergeDefinedStrings, INTENTS, INTENT_LABELS } from '../js/state.js';
 
+test('normalizeKeyword parses GSC numeric strings and defaults missing metrics', () => {
+  const kw = normalizeKeyword({ keyword: 'x', gscClicks: '1,234', gscImpressions: '50', gscCtr: '3.45%', gscPosition: '4.2', gscUpdatedAt: '2026-12-10' });
+  assert.equal(kw.gscClicks, 1234);
+  assert.equal(kw.gscImpressions, 50);
+  assert.equal(kw.gscCtr, 3.45);
+  assert.equal(kw.gscPosition, 4.2);
+  assert.equal(kw.gscUpdatedAt, '2026-12-10');
+  const bare = normalizeKeyword({ keyword: 'y' });
+  assert.deepEqual(
+    { c: bare.gscClicks, i: bare.gscImpressions, ctr: bare.gscCtr, p: bare.gscPosition, u: bare.gscUpdatedAt },
+    { c: 0, i: 0, ctr: 0, p: 0, u: '' }
+  );
+});
+
 test('normalizeProject fills defaults for an old project missing new fields', () => {
   const old = {
     id: 'p1', projectName: 'قهوة', businessIdea: 'متجر قهوة',

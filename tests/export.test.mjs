@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { serializeKeywordsCsv, parseKeywordsCsv, exportProjectJson, parseProjectJson, serializeKeywordsXlsx, buildSheetXml, crc32, buildMarkdownReport } from '../js/export.js';
+import { serializeKeywordsCsv, parseKeywordsCsv, exportProjectJson, parseProjectJson, serializeKeywordsXlsx, buildSheetXml, crc32, buildMarkdownReport, parseGscCsv, mergeGscMetrics } from '../js/export.js';
 
 const sample = [
-  { topic: 'بن, مختص', keyword: 'شراء "بن" مختص', intent: 'Transactional', status: 'planned', priority: 'high', volume: '1K-5K', difficulty: 'متوسط', type: 'Service Page', url: '/buy', notes: 'سطر أول\nسطر ثانٍ' },
-  { topic: 'أدوات', keyword: 'أفضل مطحنة قهوة', intent: 'Commercial', status: 'idea', priority: 'medium', volume: '', difficulty: '', type: 'Blog Post', url: '/grinder', notes: '' },
+  { topic: 'بن, مختص', keyword: 'شراء "بن" مختص', intent: 'Transactional', status: 'planned', priority: 'high', volume: '1K-5K', difficulty: 'متوسط', type: 'Service Page', url: '/buy', notes: 'سطر أول\nسطر ثانٍ', gscClicks: 120, gscImpressions: 4000, gscCtr: 3, gscPosition: 4.5, gscUpdatedAt: '2026-12-10' },
+  { topic: 'أدوات', keyword: 'أفضل مطحنة قهوة', intent: 'Commercial', status: 'idea', priority: 'medium', volume: '', difficulty: '', type: 'Blog Post', url: '/grinder', notes: '', gscClicks: 0, gscImpressions: 0, gscCtr: 0, gscPosition: 0, gscUpdatedAt: '' },
 ];
 
 test('CSV round-trip preserves commas, quotes, newlines and Arabic with BOM', () => {
@@ -115,6 +115,49 @@ test('CSV export neutralizes formula-leading cells', () => {
   const csv = serializeKeywordsCsv([{ topic: '=2+2', keyword: '@SUM(A1)', intent: '', type: '', url: '', status: '', priority: '', volume: '', difficulty: '', notes: '' }]);
   assert.ok(csv.includes("'=2+2"));
   assert.ok(csv.includes("'@SUM(A1)"));
+});
+
+test('parseGscCsv parses quoted thousands, percents and position', () => {
+  const csv = '\uFEFFQuery,Clicks,Impressions,CTR,Position\n"شراء بن, مختص","1,234","12,000","3.45%",4.2\nأفضل مطحنة,10,100,10%,2\n';
+  const { rows, skipped } = parseGscCsv(csv);
+  assert.equal(skipped, 0);
+  assert.equal(rows.length, 2);
+  assert.deepEqual(rows[0], { query: 'شراء بن, مختص', clicks: 1234, impressions: 12000, ctr: 10.28, position: 4.2 });
+});
+
+test('parseGscCsv merges duplicate queries with impression-weighted position', () => {
+  const csv = 'Query,Clicks,Impressions,CTR,Average position\nبن,10,100,10%,2\nبن,30,300,10%,5\n';
+  const { rows } = parseGscCsv(csv);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].clicks, 40);
+  assert.equal(rows[0].impressions, 400);
+  assert.equal(rows[0].position, 4.25);
+  assert.equal(rows[0].ctr, 10);
+});
+
+test('parseGscCsv handles semicolons and rejects files without query/clicks columns', () => {
+  const ok = parseGscCsv('Query;Clicks;Impressions;CTR;Position\nبن;5;50;10%;3\n');
+  assert.equal(ok.rows[0].clicks, 5);
+  assert.throws(() => parseGscCsv('Foo,Bar\n1,2\n'), /Search Console/);
+});
+
+test('mergeGscMetrics applies metrics to normalized matches without mutating input', () => {
+  const keywords = [
+    { topic: '', keyword: 'شراء بن', intent: 'Transactional', status: 'idea', priority: 'medium', volume: '', difficulty: '', type: '', url: '/buy', notes: '' },
+    { topic: '', keyword: 'أخرى', intent: 'Informational', status: 'idea', priority: 'medium', volume: '', difficulty: '', type: '', url: '/x', notes: '' },
+  ];
+  const rows = [
+    { query: 'شراء  بن', clicks: 7, impressions: 70, ctr: 10, position: 3.5 },
+    { query: 'فرصة جديدة', clicks: 99, impressions: 900, ctr: 11, position: 6 },
+    { query: 'فرصة ثانية', clicks: 1, impressions: 500, ctr: 0.2, position: 8 },
+  ];
+  const merged = mergeGscMetrics(keywords, rows, '2026-12-10');
+  assert.equal(merged.matchedQueries, 1);
+  assert.equal(merged.keywords[0].gscClicks, 7);
+  assert.equal(merged.keywords[0].gscUpdatedAt, '2026-12-10');
+  assert.equal(merged.unmatched[0].query, 'فرصة جديدة');
+  assert.equal(merged.unmatched.length, 2);
+  assert.equal(keywords[0].gscClicks, undefined);
 });
 
 test('parseProjectJson throws a clear error on corrupted input', () => {

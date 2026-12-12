@@ -1,6 +1,7 @@
 import { normalizeKeyword, normalizeProject, createEmptyProject, INTENTS, INTENT_LABELS, KEYWORD_STATUSES, KEYWORD_PRIORITIES, STATUS_LABELS, PRIORITY_LABELS } from './state.js';
+import { normText } from './keywords.js';
 
-export const CSV_HEADERS = ['Topic/Cluster', 'Target Keyword', 'Search Intent', 'Content Type', 'Target URL', 'Status', 'Priority', 'Volume', 'Difficulty', 'Notes'];
+export const CSV_HEADERS = ['Topic/Cluster', 'Target Keyword', 'Search Intent', 'Content Type', 'Target URL', 'Status', 'Priority', 'Volume', 'Difficulty', 'Notes', 'GSC Clicks', 'GSC Impressions', 'GSC CTR %', 'GSC Avg Position', 'GSC Updated'];
 const HEADER_KEYS = {
   'topic/cluster': 'topic', 'topic': 'topic',
   'target keyword': 'keyword', 'keyword': 'keyword',
@@ -9,6 +10,10 @@ const HEADER_KEYS = {
   'target url': 'url', 'url': 'url',
   'status': 'status', 'priority': 'priority',
   'volume': 'volume', 'difficulty': 'difficulty', 'notes': 'notes',
+  'gsc clicks': 'gscClicks', 'gsc impressions': 'gscImpressions',
+  'gsc ctr %': 'gscCtr', 'gsc ctr': 'gscCtr',
+  'gsc avg position': 'gscPosition', 'gsc position': 'gscPosition',
+  'gsc updated': 'gscUpdatedAt',
 };
 
 function csvCell(v) {
@@ -22,7 +27,7 @@ export function serializeKeywordsCsv(keywords) {
   const bom = '\uFEFF';
   const lines = [CSV_HEADERS.join(',')];
   keywords.forEach((kw) => {
-    lines.push([kw.topic, kw.keyword, kw.intent, kw.type, kw.url, kw.status, kw.priority, kw.volume, kw.difficulty, kw.notes].map(csvCell).join(','));
+    lines.push([kw.topic, kw.keyword, kw.intent, kw.type, kw.url, kw.status, kw.priority, kw.volume, kw.difficulty, kw.notes, kw.gscClicks, kw.gscImpressions, kw.gscCtr, kw.gscPosition, kw.gscUpdatedAt].map(csvCell).join(','));
   });
   return bom + lines.join('\n') + '\n';
 }
@@ -88,6 +93,96 @@ export function parseKeywordsCsv(text) {
     keywords.push(normalizeKeyword(raw));
   });
   return { keywords, skipped, warnings };
+}
+
+// --- Google Search Console import (Queries table CSV) ---------------------------
+const GSC_HEADER_ALIASES = {
+  query: 'query', queries: 'query', 'top queries': 'query', 'استعلام': 'query', 'بحث': 'query',
+  clicks: 'clicks', 'النقرات': 'clicks', 'نقرات': 'clicks',
+  impressions: 'impressions', 'مرات الظهور': 'impressions', 'الظهور': 'impressions',
+  ctr: 'ctr', 'ctr %': 'ctr', 'click-through rate': 'ctr', 'نسبة النقر إلى الظهور': 'ctr',
+  position: 'position', 'average position': 'position', 'avg. position': 'position', 'avg position': 'position',
+  'متوسط الموضع': 'position', 'الموضع': 'position', 'متوسط الترتيب': 'position', 'الترتيب': 'position',
+};
+
+function parseGscNumber(v) {
+  const n = Number(String(v ?? '').replace(/,/g, '').replace(/%\s*$/, '').trim());
+  return Number.isFinite(n) ? n : NaN;
+}
+
+const round2 = (n) => Math.round(n * 100) / 100;
+
+export function parseGscCsv(text) {
+  const clean = String(text || '').replace(/^\uFEFF/, '');
+  if (!clean.trim()) throw new Error('ملف Search Console فارغ');
+  const firstLine = clean.split(/\r?\n/).find((l) => l.trim()) || '';
+  const delimiter = firstLine.includes(';') && firstLine.split(';').length >= firstLine.split(',').length ? ';' : ',';
+  const parsed = parseRecords(clean, delimiter);
+  if (parsed.unterminated) {
+    throw new Error('اقتباس غير مغلق في ملف CSV — تأكد من سلامة الملف ثم أعد الاستيراد');
+  }
+  const records = parsed.records.filter((r) => !(r.length === 1 && r[0] === ''));
+  if (!records.length) throw new Error('ملف Search Console فارغ');
+  const headers = records[0].map((h) => GSC_HEADER_ALIASES[String(h).trim().toLowerCase()] || null);
+  const idx = {};
+  headers.forEach((key, i) => { if (key && !(key in idx)) idx[key] = i; });
+  if (!('query' in idx) || !('clicks' in idx)) {
+    throw new Error('ملف Search Console غير متوقع: يجب أن يحتوي على عمودي Query وClicks كما في تصدير جدول Queries من تقرير الأداء');
+  }
+  const byQuery = new Map();
+  let skipped = 0;
+  records.slice(1).forEach((cells) => {
+    if (cells.every((c) => !String(c).trim())) return;
+    const query = String(cells[idx.query] ?? '').trim();
+    if (!query) { skipped++; return; }
+    const clicksRaw = parseGscNumber(cells[idx.clicks]);
+    const impressionsRaw = idx.impressions != null ? parseGscNumber(cells[idx.impressions]) : 0;
+    const ctrRaw = idx.ctr != null ? parseGscNumber(cells[idx.ctr]) : NaN;
+    const positionRaw = idx.position != null ? parseGscNumber(cells[idx.position]) : NaN;
+    const clicks = Number.isFinite(clicksRaw) ? clicksRaw : 0;
+    const impressions = Number.isFinite(impressionsRaw) ? impressionsRaw : 0;
+    const position = Number.isFinite(positionRaw) ? positionRaw : 0;
+    const key = normText(query);
+    const existing = byQuery.get(key);
+    if (!existing) {
+      byQuery.set(key, { query, clicks, impressions, ctr: Number.isFinite(ctrRaw) ? ctrRaw : 0, positionWeighted: position * impressions, firstPosition: position });
+    } else {
+      existing.clicks += clicks;
+      existing.impressions += impressions;
+      existing.positionWeighted += position * impressions;
+    }
+  });
+  const rows = [...byQuery.values()].map((r) => ({
+    query: r.query,
+    clicks: r.clicks,
+    impressions: r.impressions,
+    ctr: r.impressions > 0 ? round2((r.clicks / r.impressions) * 100) : r.ctr,
+    position: r.impressions > 0 ? round2(r.positionWeighted / r.impressions) : r.firstPosition,
+  }));
+  return { rows, skipped };
+}
+
+export function mergeGscMetrics(keywords, gscRows, updatedAt) {
+  const byQuery = new Map((gscRows ?? []).map((r) => [normText(r.query), r]));
+  const matchedNorms = new Set();
+  const mergedKeywords = (keywords ?? []).map((raw) => {
+    const kw = normalizeKeyword(raw);
+    const match = byQuery.get(normText(kw.keyword));
+    if (!match) return kw;
+    matchedNorms.add(normText(kw.keyword));
+    return normalizeKeyword({
+      ...kw,
+      gscClicks: match.clicks,
+      gscImpressions: match.impressions,
+      gscCtr: match.ctr,
+      gscPosition: match.position,
+      gscUpdatedAt: updatedAt || kw.gscUpdatedAt || '',
+    });
+  });
+  const unmatched = (gscRows ?? [])
+    .filter((r) => !matchedNorms.has(normText(r.query)))
+    .sort((a, b) => (b.clicks - a.clicks) || (b.impressions - a.impressions));
+  return { keywords: mergedKeywords, matchedQueries: matchedNorms.size, unmatched };
 }
 
 export function exportProjectJson(project) {
@@ -246,6 +341,11 @@ const XLSX_COLUMNS = [
   { header: 'نوع المحتوى (Content Type)', value: (kw) => kw.type },
   { header: 'الرابط المستهدف (URL)', value: (kw) => kw.url },
   { header: 'ملاحظات (Notes)', value: (kw) => kw.notes },
+  { header: 'نقرات GSC (Clicks)', value: (kw) => kw.gscClicks },
+  { header: 'ظهور GSC (Impressions)', value: (kw) => kw.gscImpressions },
+  { header: 'نسبة النقر GSC (CTR %)', value: (kw) => kw.gscCtr },
+  { header: 'متوسط الترتيب GSC (Avg Position)', value: (kw) => kw.gscPosition },
+  { header: 'آخر تحديث GSC', value: (kw) => kw.gscUpdatedAt },
 ];
 
 export function serializeKeywordsXlsx(keywords) {
@@ -311,16 +411,16 @@ export function buildMarkdownReport(p) {
   md += `### 🟠 استراتيجية متوسطة الأهمية\n${p.adviceMedium || 'لا توجد'}\n\n`;
   md += `### 🔵 أفكار إضافية للتميز\n${p.adviceOptional || 'لا توجد'}\n\n`;
   md += '---\n\n## 3. خريطة الكلمات المفتاحية (Keyword Mapping)\n\n';
-  md += '| الموضوع (Topic) | الكلمة المستهدفة (Keyword) | نية البحث (Intent) | الحالة (Status) | الأولوية (Priority) | حجم البحث (Volume) | الصعوبة (Difficulty) | نوع المحتوى (Content Type) | الرابط (URL) | ملاحظات (Notes) |\n';
-  md += '|---|---|---|---|---|---|---|---|---|---|\n';
+  md += '| الموضوع (Topic) | الكلمة المستهدفة (Keyword) | نية البحث (Intent) | الحالة (Status) | الأولوية (Priority) | حجم البحث (Volume) | الصعوبة (Difficulty) | نوع المحتوى (Content Type) | الرابط (URL) | ملاحظات (Notes) | نقرات GSC | ترتيب GSC |\n';
+  md += '|---|---|---|---|---|---|---|---|---|---|---|---|\n';
   if (p.keywords.length > 0) {
     p.keywords.forEach((kw) => {
-      const cells = [kw.topic, kw.keyword, kw.intent, kw.status, kw.priority, kw.volume, kw.difficulty, kw.type, kw.url, kw.notes]
+      const cells = [kw.topic, kw.keyword, kw.intent, kw.status, kw.priority, kw.volume, kw.difficulty, kw.type, kw.url, kw.notes, kw.gscClicks ? String(kw.gscClicks) : '-', kw.gscPosition ? String(kw.gscPosition) : '-']
         .map((v) => String(v ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' '));
       md += `| ${cells.join(' | ')} |\n`;
     });
   } else {
-    md += '| - | - | - | - | - | - | - | - | - | - |\n';
+    md += '| - | - | - | - | - | - | - | - | - | - | - | - |\n';
   }
   if (p.lastKwAnalysis) {
     md += `\n---\n\n## 4. آخر تحليل لكلمة مفتاحية (Keyword Analysis)\n\n`;

@@ -7,6 +7,10 @@ export const STATUS_LABELS = { idea: 'فكرة', planned: 'مخطط', writing: '
 export const PRIORITY_LABELS = { high: 'عالية', medium: 'متوسطة', low: 'منخفضة' };
 
 const str = (v) => (typeof v === 'string' ? v : v == null ? '' : String(v));
+const num = (v) => {
+  const n = Number(String(v ?? '').replace(/,/g, '').replace(/%\s*$/, '').trim());
+  return Number.isFinite(n) ? n : 0;
+};
 
 const canon = (v, list, fallback) => list.find((x) => x.toLowerCase() === String(v ?? '').trim().toLowerCase()) || fallback;
 
@@ -31,6 +35,11 @@ export function normalizeKeyword(raw = {}) {
     type: str(kw.type),
     url: str(kw.url) || '/',
     notes: str(kw.notes),
+    gscClicks: num(kw.gscClicks),
+    gscImpressions: num(kw.gscImpressions),
+    gscCtr: num(kw.gscCtr),
+    gscPosition: num(kw.gscPosition),
+    gscUpdatedAt: str(kw.gscUpdatedAt),
   };
 }
 

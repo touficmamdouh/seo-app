@@ -1,5 +1,5 @@
 import { createEmptyProject, normalizeProject } from './state.js';
-import { serializeKeywordsCsv, serializeKeywordsXlsx, parseKeywordsCsv, exportProjectJson, parseProjectJson, downloadFile, buildMarkdownReport } from './export.js';
+import { serializeKeywordsCsv, serializeKeywordsXlsx, parseKeywordsCsv, parseGscCsv, mergeGscMetrics, exportProjectJson, parseProjectJson, downloadFile, buildMarkdownReport } from './export.js';
 import { renderProjectsList } from './projects.js';
 import { showToast, openModal, closeModal, initEscapeToCloseModals, setSaveStatus } from './ui.js';
 import { initDisplaySettings, bindDisplayPanel } from './display.js';
@@ -236,6 +236,45 @@ async function importJsonFile(file) {
   }
 }
 
+async function importGscFile(file) {
+  if (!file || !store.appData) return;
+  try {
+    const parsed = parseGscCsv(await file.text());
+    syncKeywordsFromUI();
+    const updatedAt = new Date().toISOString().slice(0, 10);
+    const merged = mergeGscMetrics(store.appData.keywords, parsed.rows, updatedAt);
+    store.appData.keywords = merged.keywords;
+    renderKeywords();
+
+    let added = 0;
+    if (merged.unmatched.length) {
+      const top = merged.unmatched.slice(0, 20);
+      const wantsAdd = confirm(
+        `وُجدت ${merged.unmatched.length} كلمة من بحث جوجل غير موجودة في الخريطة.\n`
+        + `إضافة أعلى ${top.length} حسب النقرات كصفوف جديدة (فرص Search Console)؟`
+      );
+      if (wantsAdd) {
+        const result = insertKeywords(top.map((r) => ({
+          topic: 'فرصة Search Console', keyword: r.query, intent: 'Informational',
+          status: 'idea', priority: r.clicks >= 10 ? 'high' : 'medium',
+          volume: '', difficulty: '', type: '', url: '/',
+          notes: `GSC: ${r.clicks} نقرة • ${r.impressions} ظهور • CTR ${r.ctr}% • ترتيب ${r.position}`,
+          gscClicks: r.clicks, gscImpressions: r.impressions, gscCtr: r.ctr,
+          gscPosition: r.position, gscUpdatedAt: updatedAt,
+        })));
+        added = result.added;
+      }
+    }
+    persistCurrent(false);
+    showToast(
+      `استيراد Search Console: طابَق ${merged.matchedQueries}، أُضيف جديد ${added}، تُخطي ${parsed.skipped}`,
+      merged.matchedQueries || added ? 'success' : 'error',
+    );
+  } catch (err) {
+    showToast(err.message || 'تعذّر استيراد ملف Search Console', 'error');
+  }
+}
+
 const { analyzeWithAI, generateKeywordsAI, suggestLongTailAI, analyzeSingleKeywordAI, addAnalysisToMap, runTestConnection } = initAiActions({ openAiSettings, switchTab, renderKwAnalysisData, readAiSettingsFromForm, insertKeywords });
 
 // --- Wiring ---------------------------------------------------------------------
@@ -272,6 +311,11 @@ function bindEvents() {
     const f = e.target.files?.[0];
     e.target.value = '';
     importJsonFile(f);
+  });
+  $('importGscFile')?.addEventListener('change', (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    importGscFile(f);
   });
 
   $('btn-save').addEventListener('click', () => {
