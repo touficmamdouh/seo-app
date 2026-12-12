@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normText, keywordIdentity, isDuplicate, filterKeywords } from '../js/keywords.js';
+import { normText, keywordIdentity, isDuplicate, filterKeywords, summarizeKeywords, findCannibalizationWarnings } from '../js/keywords.js';
 
 test('duplicate when normalized keyword and url match despite spacing/case/trailing slash', () => {
   const existing = [{ keyword: 'شراء بن مختص', url: '/Buy-Coffee/' }];
@@ -23,6 +23,47 @@ test('keywordIdentity is stable for equivalent inputs', () => {
     keywordIdentity({ keyword: '  Hello   World ', url: '/Page/' }),
     keywordIdentity({ keyword: 'hello world', url: '/page' })
   );
+});
+
+test('summarizeKeywords counts non-empty keywords, unique topics and distributions', () => {
+  const list = [
+    { topic: 'بن', keyword: 'شراء بن', intent: 'Transactional', status: 'published', priority: 'high' },
+    { topic: ' بن ', keyword: 'أنواع البن', intent: 'Informational', status: 'idea', priority: 'medium' },
+    { topic: 'أدوات', keyword: 'أفضل مطحنة', intent: 'Commercial', status: 'planned', priority: 'high' },
+    { topic: '', keyword: '', intent: 'Informational', status: 'idea', priority: 'medium' },
+  ];
+  const s = summarizeKeywords(list);
+  assert.equal(s.total, 3);
+  assert.equal(s.topics, 2);
+  assert.deepEqual(s.byIntent, { Informational: 1, Commercial: 1, Transactional: 1 });
+  assert.equal(s.byStatus.published, 1);
+  assert.equal(s.byPriority.high, 2);
+  assert.equal(s.publishedPct, 33);
+});
+
+test('findCannibalizationWarnings flags two keywords targeting the same URL', () => {
+  const list = [
+    { keyword: 'شراء بن مختص', url: '/buy/', intent: 'Transactional' },
+    { keyword: 'أفضل بن للقهوة', url: '/buy', intent: 'Commercial' },
+    { keyword: 'دليل البن', url: '/guide', intent: 'Informational' },
+  ];
+  const w = findCannibalizationWarnings(list);
+  assert.equal(w.length, 1);
+  assert.equal(w[0].type, 'same-url');
+  assert.deepEqual(w[0].keywords.sort(), ['أفضل بن للقهوة', 'شراء بن مختص']);
+});
+
+test('findCannibalizationWarnings flags near-duplicate keywords with the same intent', () => {
+  const list = [
+    { keyword: 'شراء بن مختص', url: '/a', intent: 'Transactional' },
+    { keyword: 'شراء بن مختص فاخر', url: '/b', intent: 'Transactional' },
+    { keyword: 'شراء بن مختص بالرياض', url: '/c', intent: 'Informational' },
+    { keyword: 'دليل تحميص القهوة', url: '/d', intent: 'Transactional' },
+  ];
+  const w = findCannibalizationWarnings(list);
+  assert.equal(w.length, 1);
+  assert.equal(w[0].type, 'similar');
+  assert.equal(w[0].intent, 'Transactional');
 });
 
 test('filterKeywords combines query, intent and status by inspecting topic/keyword/url/notes', () => {

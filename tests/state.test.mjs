@@ -53,6 +53,15 @@ test('INTENT_LABELS covers exactly the INTENTS values', () => {
   assert.deepEqual(INTENT_LABELS, { Informational: 'معلوماتي', Commercial: 'تجاري', Transactional: 'شرائي' });
 });
 
+test('normalizeProject carries target country and dialect with empty defaults', () => {
+  const bare = normalizeProject({ id: 'x', projectName: 'p' });
+  assert.equal(bare.targetCountry, '');
+  assert.equal(bare.dialect, '');
+  const withMarket = normalizeProject({ id: 'x', projectName: 'p', targetCountry: 'السعودية', dialect: 'خليجية' });
+  assert.equal(withMarket.targetCountry, 'السعودية');
+  assert.equal(withMarket.dialect, 'خليجية');
+});
+
 test('createEmptyProject returns a usable project with one default keyword row', () => {
   const p = createEmptyProject('مشروعي');
   assert.equal(typeof p.id, 'string');
